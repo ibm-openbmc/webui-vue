@@ -278,10 +278,10 @@ const submitLogin = async () => {
       return;
     }
 
-    globalStore.getCurrentUser(userInfo.username);
     await globalStore
       .getSystemInfo()
       .then(() => {
+        globalStore.getCurrentUser(userInfo.username);
         router.push('/');
       })
       .catch(() => {
