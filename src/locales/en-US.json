@@ -40,6 +40,8 @@
         },
         "contextMenu": {
             "copy": "Copy",
+            "expandAll": "Expand all",
+            "collapseAll": "Collapse all",
             "openLink": "Open link",
             "openLinkNewTab": "Open link in new tab",
             "copyLinkAddress": "Copy link address",
@@ -711,20 +713,6 @@
         }
     },
     "pageEventLogs": {
-        "contextMenu": {
-            "selectAll": "Select all",
-            "screenshot": "Full page screenshot",
-            "back": "Back",
-            "reload": "Reload",
-            "inspect": "Inspect",
-            "inspectHint": "F12 / ⌘⌥I",
-            "savePageAs": "Save page as…",
-            "expandAll": "Expand all",
-            "collapseAll": "Collapse all",
-            "screenshotTitle": "Page Screenshot",
-            "screenshotDownload": "Download",
-            "screenshotUnavailable": "Screenshot feature requires html2canvas. Install it to enable this option."
-        },
         "additionalDataUri": "Download additional data",
         "bmcManager": "OpenBmc Manager",
         "resolve": "Resolve",

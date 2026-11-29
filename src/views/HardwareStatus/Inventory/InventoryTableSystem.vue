@@ -134,6 +134,7 @@ import useTableRowExpandComposable from '../../../components/Composables/useTabl
 import { computed, onBeforeMount, reactive, ref, watch, nextTick } from 'vue';
 import { useI18n } from 'vue-i18n';
 import eventBus from '@/eventBus';
+import { useExpandableRows } from '@/components/ContextMenu';
 import { useSystem } from '@/api/composables/useSystem';
 
 const { dataFormatter, statusIconValue } = useDataFormatterGlobal();
@@ -141,6 +142,7 @@ const { expandRowLabel, toggleRow } = useTableRowExpandComposable();
 const { t } = useI18n();
 
 const { systems, isLoading: systemLoading } = useSystem();
+useExpandableRows(systems);
 
 const isBusy = ref(false);
 const fields = reactive([

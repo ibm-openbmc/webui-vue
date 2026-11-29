@@ -157,6 +157,7 @@ import { usePaginatedData } from '@/api/composables/shared/usePaginatedData';
 import { usePageLoadingBar } from '@/components/Composables/usePageLoadingBar';
 import eventBus from '@/eventBus';
 import { useAuditLogs } from '@/api/composables/useAuditLogs';
+import { useExpandAllContextMenu, useExpandableRows } from '@/components/ContextMenu';
 
 const { perPage, itemsPerPageOptions } = usePaginationComposable();
 const { successToast, infoToast, errorToast } = useToast();
@@ -174,6 +175,10 @@ const {
   downloadAuditLog,
   isDownloading,
 } = useAuditLogs();
+
+// Context menu: Expand all / Collapse all (all rows of the table)
+useExpandAllContextMenu();
+useExpandableRows(auditLogs);
 
 const { startLoader, endLoader } = usePageLoadingBar(isFetching);
 

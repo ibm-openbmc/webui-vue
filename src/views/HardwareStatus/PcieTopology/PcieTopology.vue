@@ -322,6 +322,7 @@ import i18n from '@/i18n';
 import { BTable } from 'bootstrap-vue-next';
 import { usePaginatedData } from '@/api/composables/shared/usePaginatedData';
 import { usePcieTopology } from '@/api/composables/usePcieTopology';
+import { useExpandAllContextMenu, useExpandableRows } from '@/components/ContextMenu';
 
 const { expandRowLabel, toggleRow } = useTableRowExpandComposable();
 const { itemsPerPageOptions, perPage } = usePaginationComposable();
@@ -339,6 +340,10 @@ const {
   refreshTopology,
   saveTopology,
 } = usePcieTopology();
+
+// Context menu: Expand all / Collapse all (all rows of the table)
+useExpandAllContextMenu();
+useExpandableRows(pcieEntries);
 
 const isBusy = ref(true);
 const resetOption = ref(null);

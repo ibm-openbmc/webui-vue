@@ -195,6 +195,7 @@ import { chunk } from 'lodash';
 import { computed, watch, onBeforeMount, ref, reactive } from 'vue';
 import useLoadingBar from '@/components/Composables/useLoadingBarComposable';
 import eventBus from '@/eventBus';
+import { useExpandAllContextMenu } from '@/components/ContextMenu';
 import { useI18n } from 'vue-i18n';
 import useJumpLinkComposable from '../../../components/Composables/useJumpLinkComposable';
 import { BLink } from 'bootstrap-vue-next';
@@ -214,6 +215,8 @@ const global = stores.GlobalStore();
 
 const isBusy = ref(false);
 const currentTab = ref(0);
+// Context menu: Expand all / Collapse all for every table on the page
+useExpandAllContextMenu();
 
 const links = reactive([
   {

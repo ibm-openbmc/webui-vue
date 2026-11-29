@@ -142,6 +142,7 @@ import { reactive, ref, computed, onBeforeMount, watch, nextTick } from 'vue';
 import useDataFormatterGlobal from '../../../components/Composables/useDataFormatterGlobal';
 import useTableRowExpandComposable from '../../../components/Composables/useTableRowExpandComposable';
 import eventBus from '@/eventBus';
+import { useExpandableRows } from '@/components/ContextMenu';
 import { useI18n } from 'vue-i18n';
 import useToast from '@/components/Composables/useToastComposable';
 import { useBmc } from '@/api/composables/useBmc';
@@ -208,6 +209,7 @@ onBeforeMount(() => {
 });
 
 const items = computed(() => (bmc.value ? [bmc.value] : []));
+useExpandableRows(items);
 
 watch(
   () => items,
