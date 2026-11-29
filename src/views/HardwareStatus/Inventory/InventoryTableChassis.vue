@@ -127,6 +127,7 @@ import useTableRowExpandComposable from '../../../components/Composables/useTabl
 import { reactive, ref, computed, onBeforeMount, watch, nextTick } from 'vue';
 import { useI18n } from 'vue-i18n';
 import eventBus from '@/eventBus';
+import { useExpandableRows } from '@/components/ContextMenu';
 import useToast from '@/components/Composables/useToastComposable';
 import { useChassisInventory } from '@/api/composables/useChassisInventory';
 
@@ -141,6 +142,7 @@ const {
   isLoading: chassisLoading,
   updateIdentifyLed,
 } = useChassisInventory();
+useExpandableRows(chassis);
 
 const fields = reactive([
   {

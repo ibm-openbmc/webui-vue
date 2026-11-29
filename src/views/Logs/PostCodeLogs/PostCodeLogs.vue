@@ -159,6 +159,11 @@ import { usePaginatedData } from '@/api/composables/shared/usePaginatedData';
 import { onBeforeRouteLeave } from 'vue-router';
 import { buildUrlNewTab } from '@/utilities/url';
 import { usePostCodeLogs } from '@/api/composables/usePostCodeLogs';
+import {
+  useExpandAllContextMenu,
+  useExpandableRows,
+  useExpandAllState,
+} from '@/components/ContextMenu';
 import { usePageLoadingBar } from '@/components/Composables/usePageLoadingBar';
 
 // Composables
@@ -299,6 +304,31 @@ watch(perPageVal, (newSize) => {
 const paginatedLogs = pagination.paginatedData;
 const currentPageNo = pagination.currentPage;
 const filteredRows = pagination.totalItems;
+
+// Loads the SRC details of a row unless they are already loaded
+const loadSrcDetails = async ({ timeStampOffset, uri, postCode }) => {
+  if (srcData.value[timeStampOffset]) return;
+  srcData.value[timeStampOffset] = await fetchSrcDetailsApi(uri, postCode);
+};
+
+// Context menu: Expand all / Collapse all (all rows of the table). The SRC
+// details are loaded for the rows of the current page, and again when the page
+// changes while everything is expanded.
+useExpandAllContextMenu();
+useExpandableRows(allLogs);
+const { allRowsExpanded } = useExpandAllState();
+watch(
+  [allRowsExpanded, paginatedLogs],
+  async () => {
+    if (!allRowsExpanded.value) return;
+    const results = await Promise.allSettled(
+      paginatedLogs.value.map(loadSrcDetails),
+    );
+    const failed = results.find((result) => result.status === 'rejected');
+    if (failed) errorToast(failed.reason.message);
+  },
+  { immediate: true },
+);
 
 const fetchSrcDetails = async (row) => {
   row.item.toggleDetails = !row.item.toggleDetails;

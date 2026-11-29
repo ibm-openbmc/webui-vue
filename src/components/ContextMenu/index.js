@@ -1,5 +1,10 @@
 import ContextMenuHost from './ContextMenuHost.vue';
 import useContextMenu from './useContextMenu';
+import {
+  useExpandAllContextMenu,
+  useExpandableRows,
+  useExpandAllState,
+} from './useExpandAllRows';
 
 // Public entry point of the central context menu module.
 //
@@ -21,6 +26,17 @@ import useContextMenu from './useContextMenu';
 // file(s) in use (src/env/router/ibm.js, intel.js), not only src/router/routes.js.
 // (The left navigation always uses the native menu; the header keeps its own.)
 //
+// Expand all / Collapse all on a page with expandable table rows. It always
+// applies to every table on the page. See ./useExpandAllRows.js:
+//   page:          useExpandAllContextMenu();   (once, in the page's setup)
+//   each table:    useExpandableRows(rows);     (rows = ALL the table's rows)
+//
 // Common items:  ./commonItems.js     Header menu: ./headerItems.js
 
-export { ContextMenuHost, useContextMenu };
+export {
+  ContextMenuHost,
+  useContextMenu,
+  useExpandAllContextMenu,
+  useExpandableRows,
+  useExpandAllState,
+};
