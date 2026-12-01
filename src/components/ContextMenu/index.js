@@ -18,6 +18,7 @@ import {
 // Page items are appended after the common items (separated by a divider)
 // and are removed when the page unmounts. An item whose key matches a common
 // item (selectAll, screenshot, back, reload, savePageAs) replaces it.
+// To remove a common item on a page: useContextMenu({ hide: ['screenshot'] }).
 //
 // Native menu instead of the custom one for a page: set the flag on the route
 //   { path: '...', name: '...', component: ..., meta: { customContextMenu: false } }

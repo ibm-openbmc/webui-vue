@@ -499,8 +499,6 @@ export default {
     const vm = getCurrentInstance();
     useContextMenu({
       items: computed(() => [
-        // Replaces the common Select all so the table selection is kept
-        { key: 'selectAll', label: t('global.contextMenu.selectAll') },
         {
           key: 'deleteAll',
           label: t('global.action.deleteAll'),
@@ -513,12 +511,6 @@ export default {
         },
       ]),
       handlers: {
-        selectAll: () => {
-          const page = vm.proxy;
-          page.toggleAll(true);
-          page.tableHeaderCheckboxModel = true;
-          page.onChangeHeaderCheckbox(page.$refs.table, true);
-        },
         deleteAll: () => vm.proxy.deleteAllLogs(),
         downloadAll: () => vm.proxy.downloadEventLogs('all'),
       },

@@ -1,10 +1,11 @@
 import { shallowReactive, toValue } from 'vue';
 
 // Extras registered by the pages that are currently mounted.
-// Each entry: { items, handlers }
+// Each entry: { items, handlers, hide }
 //   items    - array, ref or getter returning menu items
 //              ({ key, label, disabled?, divider?, hint?, icon? })
 //   handlers - object (or ref/getter) mapping item key -> function
+//   hide     - array of common item keys to remove from the menu
 const entries = shallowReactive([]);
 
 export const registerPageItems = (entry) => {
@@ -17,9 +18,14 @@ export const registerPageItems = (entry) => {
 
 // Appends the registered page items after the common items, separated by a
 // divider. A page item whose key matches a common item replaces that common
-// item in place instead of being appended. The 'expandAll' item is always
-// placed at the very end of the menu items.
-export const mergeWithPageItems = (commonItems) => {
+// item in place instead of being appended. Common items listed in a page's
+// `hide` are removed. The 'expandAll' item is always placed at the very end of
+// the menu items.
+export const mergeWithPageItems = (allCommonItems) => {
+  const hidden = new Set(entries.flatMap((entry) => toValue(entry.hide) || []));
+  const commonItems = hidden.size
+    ? allCommonItems.filter((item) => !hidden.has(item.key))
+    : allCommonItems;
   const extras = entries.flatMap((entry) => toValue(entry.items) || []);
   if (!extras.length) return commonItems;
 
