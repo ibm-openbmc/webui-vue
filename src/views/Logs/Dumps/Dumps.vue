@@ -81,7 +81,7 @@
               <BButton
                 variant="link"
                 :disabled="allDumps.length === 0"
-                @click="deleteAllDumps"
+                @click="onDeleteAll"
               >
                 <icon-delete /> {{ $t('global.action.deleteAll') }}
               </BButton>
@@ -295,7 +295,7 @@ const {
   tableHeaderCheckboxIndeterminate,
 } = useTableSelectableComposable();
 
-const { allDumps, isLoading, deleteDumps } = useDumps();
+const { allDumps, isLoading, deleteDumps, deleteAllDumps } = useDumps();
 const resourceMemory = stores.ResourceMemoryStore();
 const global = stores.GlobalStore();
 
@@ -381,6 +381,7 @@ const filterStartDate = ref(null);
 const searchFilterInput = ref('');
 const openModal = ref(false);
 const dumpsToDelete = ref([]);
+const isDeleteAll = ref(false);
 const count = ref(0);
 
 onBeforeRouteLeave(() => {
@@ -491,6 +492,7 @@ const onChangeDateTimeFilter = ({ fromDate, toDate }) => {
 };
 const onTableRowAction = (action, dump) => {
   if (action === 'delete') {
+    isDeleteAll.value = false;
     dumpsToDelete.value = [dump];
     count.value = 1;
     openModal.value = true;
@@ -511,7 +513,8 @@ const downloadDumps = (dumps) => {
       }, index * 500);
     });
 };
-const deleteAllDumps = () => {
+const onDeleteAll = () => {
+  isDeleteAll.value = true;
   dumpsToDelete.value = [...allDumps.value];
   count.value = dumpsToDelete.value.length;
   openModal.value = true;
@@ -520,6 +523,10 @@ const onBatchAction = (action) => {
   if (action === 'download') {
     downloadDumps(selectedRows.value);
   } else if (action === 'delete') {
+    // Every dump selected: use ClearLog instead of one DELETE per dump
+    isDeleteAll.value =
+      selectedRows.value.length > 0 &&
+      selectedRows.value.length === allDumps.value.length;
     dumpsToDelete.value = [...selectedRows.value];
     count.value = dumpsToDelete.value.length;
     openModal.value = true;
@@ -536,7 +543,10 @@ const toggleAll = (checked) => {
 };
 const handleOk = () => {
   openModal.value = false;
-  deleteDumps(dumpsToDelete.value).then((messages) => {
+  const request = isDeleteAll.value
+    ? deleteAllDumps()
+    : deleteDumps(dumpsToDelete.value);
+  request.then((messages) => {
     messages.forEach(({ type, message }) => {
       if (type === 'success') {
         successToast(message);

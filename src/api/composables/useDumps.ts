@@ -145,6 +145,54 @@ export function useDumps() {
     onSuccess: () => invalidateDumps(),
   });
 
+  /** Delete all dumps with one ClearLog POST per dump log service. */
+  const deleteAllDumpsMutation = useMutation({
+    mutationFn: async () => {
+      const targets = [
+        {
+          url: '/redfish/v1/Managers/bmc/LogServices/Dump/Actions/LogService.ClearLog',
+          count: bmcDumpsRaw.value?.length ?? 0,
+        },
+        {
+          url: '/redfish/v1/Systems/system/LogServices/Dump/Actions/LogService.ClearLog',
+          count: systemDumpsRaw.value?.length ?? 0,
+        },
+      ];
+      const results = await Promise.allSettled(
+        targets.map(({ url }) => api.post(url, {})),
+      );
+      let successCount = 0;
+      let errorCount = 0;
+      results.forEach((result, index) => {
+        if (result.status === 'fulfilled') {
+          successCount += targets[index].count;
+        } else {
+          console.error(result.reason);
+          errorCount += targets[index].count;
+        }
+      });
+      const toastMessages: Array<{ type: string; message: string }> = [];
+
+      if (successCount) {
+        toastMessages.push({
+          type: 'success',
+          message: i18n.global.t(
+            'pageDumps.toast.successDeleteDump',
+            successCount,
+          ),
+        });
+      }
+      if (errorCount) {
+        toastMessages.push({
+          type: 'error',
+          message: i18n.global.t('pageDumps.toast.errorDeleteDump', errorCount),
+        });
+      }
+      return toastMessages;
+    },
+    onSuccess: () => invalidateDumps(),
+  });
+
   /** Fetch the task service task list (used by resource dump polling). */
   const getTask = async () => {
     return api.get('/redfish/v1/TaskService/Tasks');
@@ -293,6 +341,7 @@ export function useDumps() {
 
     // Mutations
     deleteDumps: deleteDumpsMutation.mutateAsync,
+    deleteAllDumps: deleteAllDumpsMutation.mutateAsync,
     createBmcDump: createBmcDumpMutation.mutateAsync,
     createResourceDump: createResourceDumpMutation.mutateAsync,
     createSystemDump: createSystemDumpMutation.mutateAsync,
