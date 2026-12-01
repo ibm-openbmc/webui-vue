@@ -1,5 +1,5 @@
-import { mount } from '@vue/test-utils';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { mount, flushPromises } from '@vue/test-utils';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { ref, nextTick } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
 import { VueQueryPlugin, QueryClient } from '@tanstack/vue-query';
@@ -7,6 +7,10 @@ import { createI18n } from 'vue-i18n';
 import HardwareDeconfiguration from '@/views/Settings/HardwareDeconfiguration/HardwareDeconfiguration.vue';
 import MemoryDimms from '@/views/Settings/HardwareDeconfiguration/MemoryDimms.vue';
 import ProcessorCores from '@/views/Settings/HardwareDeconfiguration/ProcessorCores.vue';
+import {
+  mergeWithPageItems,
+  getPageHandler,
+} from '@/components/ContextMenu/contextMenuRegistry';
 
 // ---------------------------------------------------------------------------
 // Module mocks
@@ -39,6 +43,46 @@ vi.mock('vue-router', async () => {
 
 vi.mock('@/api/composables/useHardwareDeconfiguration', () => ({
   useHardwareDeconfiguration: vi.fn(),
+}));
+
+// Avoid loading the real store chain (src/main.js / env stores)
+vi.mock('@/store', () => ({
+  default: {
+    GlobalStore: () => ({ serverStatusGetter: 'off' }),
+  },
+}));
+
+// Power off context menu dependencies
+const powerMocks = vi.hoisted(() => ({
+  serverStatus: { value: 'on' },
+  refetch: vi.fn(),
+  requestPowerOff: vi.fn(),
+  isPowerOffRequested: { value: false },
+}));
+
+vi.mock('@/api/composables/useSystemInfo', () => ({
+  useSystemInfo: () => ({
+    serverStatus: powerMocks.serverStatus,
+    refetch: powerMocks.refetch,
+  }),
+}));
+
+vi.mock('@/api/composables/useDelayedPowerOff', () => ({
+  useDelayedPowerOff: () => ({
+    isPowerOffRequested: powerMocks.isPowerOffRequested,
+    requestPowerOff: powerMocks.requestPowerOff,
+  }),
+}));
+
+const mockToasts = vi.hoisted(() => ({
+  successToast: vi.fn(),
+  errorToast: vi.fn(),
+  infoToast: vi.fn(),
+  warningToast: vi.fn(),
+}));
+
+vi.mock('@/components/Composables/useToastComposable', () => ({
+  default: () => mockToasts,
 }));
 
 import { useHardwareDeconfiguration } from '@/api/composables/useHardwareDeconfiguration';
@@ -114,6 +158,13 @@ function createTestI18n() {
     messages: {
       'en-US': {
         pageDeconfigurationHardware: {
+          contextMenu: {
+            powerOff: 'Power off server',
+            powerOffRequested: 'Power off initiated',
+            powerOffSuccess: 'Power off completed successfully',
+            powerOffError: 'Failed to power off the server.',
+            powerOffTimeout: 'Power off timed out',
+          },
           configured: 'Configured',
           deconfigured: 'Deconfigured',
           configure: 'Configure',
@@ -123,6 +174,10 @@ function createTestI18n() {
     },
   });
 }
+
+// Container wrappers are unmounted after each test so their context menu
+// registrations (global registry) do not leak into other tests
+const containerWrappers = [];
 
 function mountHardwareDeconfiguration(hookOverrides = {}) {
   const queryClient = new QueryClient({
@@ -136,7 +191,7 @@ function mountHardwareDeconfiguration(hookOverrides = {}) {
 
   const i18n = createTestI18n();
 
-  return mount(HardwareDeconfiguration, {
+  const wrapper = mount(HardwareDeconfiguration, {
     global: {
       plugins: [pinia, [VueQueryPlugin, { queryClient }], i18n],
       mocks: {
@@ -157,6 +212,8 @@ function mountHardwareDeconfiguration(hookOverrides = {}) {
       },
     },
   });
+  containerWrappers.push(wrapper);
+  return wrapper;
 }
 
 function mountMemoryDimms(hookOverrides = {}) {
@@ -237,7 +294,21 @@ function mountProcessorCores(hookOverrides = {}) {
 // ---------------------------------------------------------------------------
 
 describe('HardwareDeconfiguration', () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    powerMocks.serverStatus.value = 'on';
+    powerMocks.isPowerOffRequested.value = false;
+  });
+
+  afterEach(() => {
+    containerWrappers.splice(0).forEach((w) => {
+      try {
+        w.unmount();
+      } catch {
+        // already unmounted by the test
+      }
+    });
+  });
 
   describe('HardwareDeconfiguration.vue (Container)', () => {
     it('renders without errors', () => {
@@ -259,6 +330,96 @@ describe('HardwareDeconfiguration', () => {
       const wrapper = mountHardwareDeconfiguration();
       // BTabs is stubbed, verify container rendering
       expect(wrapper.exists()).toBe(true);
+    });
+
+    describe('Power off server context menu item', () => {
+      const commonItems = [{ key: 'selectAll', label: 'Select all' }];
+      const findItem = () =>
+        mergeWithPageItems(commonItems).find((i) => i.key === 'powerOffServer');
+
+      it('is registered and enabled while the server is on', () => {
+        const wrapper = mountHardwareDeconfiguration();
+        const item = findItem();
+        expect(item).toBeDefined();
+        expect(item.label).toBe('Power off server');
+        expect(item.disabled).toBe(false);
+        wrapper.unmount();
+      });
+
+      it('is removed when the page is unmounted', () => {
+        const wrapper = mountHardwareDeconfiguration();
+        wrapper.unmount();
+        expect(findItem()).toBeUndefined();
+      });
+
+      it('is disabled while the server is off', () => {
+        powerMocks.serverStatus.value = 'off';
+        const wrapper = mountHardwareDeconfiguration();
+        expect(findItem().disabled).toBe(true);
+        getPageHandler('powerOffServer')();
+        expect(wrapper.vm.isPowerOffModalOpen).toBe(false);
+        wrapper.unmount();
+      });
+
+      it('is disabled once a power off has been requested', () => {
+        powerMocks.isPowerOffRequested.value = true;
+        const wrapper = mountHardwareDeconfiguration();
+        expect(findItem().disabled).toBe(true);
+        wrapper.unmount();
+      });
+
+      it('opens the confirmation modal from the handler', () => {
+        const wrapper = mountHardwareDeconfiguration();
+        getPageHandler('powerOffServer')();
+        expect(wrapper.vm.isPowerOffModalOpen).toBe(true);
+        wrapper.unmount();
+      });
+
+      it('shows the initiated toast when the request is accepted', async () => {
+        powerMocks.requestPowerOff.mockResolvedValue(undefined);
+        const wrapper = mountHardwareDeconfiguration();
+        wrapper.vm.onPowerOffConfirm();
+        await flushPromises();
+        expect(powerMocks.requestPowerOff).toHaveBeenCalled();
+        expect(mockToasts.infoToast).toHaveBeenCalled();
+        expect(mockToasts.errorToast).not.toHaveBeenCalled();
+        wrapper.unmount();
+      });
+
+      it('shows an error toast when the request fails', async () => {
+        powerMocks.requestPowerOff.mockRejectedValue(new Error('fail'));
+        const wrapper = mountHardwareDeconfiguration();
+        wrapper.vm.onPowerOffConfirm();
+        await flushPromises();
+        expect(mockToasts.errorToast).toHaveBeenCalled();
+        expect(mockToasts.infoToast).not.toHaveBeenCalled();
+        wrapper.unmount();
+      });
+
+      it('shows success and refetches system info when powered off', async () => {
+        powerMocks.requestPowerOff.mockImplementation(
+          async ({ onPoweredOff }) => {
+            onPoweredOff();
+          },
+        );
+        const wrapper = mountHardwareDeconfiguration();
+        wrapper.vm.onPowerOffConfirm();
+        await flushPromises();
+        expect(mockToasts.successToast).toHaveBeenCalled();
+        expect(powerMocks.refetch).toHaveBeenCalled();
+        wrapper.unmount();
+      });
+
+      it('shows a warning toast when the power off check times out', async () => {
+        powerMocks.requestPowerOff.mockImplementation(async ({ onTimeout }) => {
+          onTimeout();
+        });
+        const wrapper = mountHardwareDeconfiguration();
+        wrapper.vm.onPowerOffConfirm();
+        await flushPromises();
+        expect(mockToasts.warningToast).toHaveBeenCalled();
+        wrapper.unmount();
+      });
     });
   });
 

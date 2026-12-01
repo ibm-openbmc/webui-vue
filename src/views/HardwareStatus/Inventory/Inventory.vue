@@ -192,10 +192,20 @@ import PageSection from '@/components/Global/PageSection.vue';
 import ServiceIndicator from './InventoryServiceIndicator.vue';
 import { default as IconJumpLink } from '@carbon/icons-vue/es/jump-link/16';
 import { chunk } from 'lodash';
-import { computed, watch, onBeforeMount, ref, reactive } from 'vue';
+import {
+  computed,
+  watch,
+  onBeforeMount,
+  ref,
+  reactive,
+  getCurrentInstance,
+} from 'vue';
 import useLoadingBar from '@/components/Composables/useLoadingBarComposable';
 import eventBus from '@/eventBus';
-import { useExpandAllContextMenu } from '@/components/ContextMenu';
+import {
+  useContextMenu,
+  useExpandAllContextMenu,
+} from '@/components/ContextMenu';
 import { useI18n } from 'vue-i18n';
 import useJumpLinkComposable from '../../../components/Composables/useJumpLinkComposable';
 import { BLink } from 'bootstrap-vue-next';
@@ -204,7 +214,8 @@ import stores from '@/store';
 
 const { startLoader, endLoader } = useLoadingBar();
 const { t } = useI18n();
-const { scrollToOffsetInventory } = useJumpLinkComposable();
+const { setFocus, scrollToOffsetInventory } = useJumpLinkComposable();
+const instance = getCurrentInstance();
 
 const {
   chassis,
@@ -217,6 +228,23 @@ const isBusy = ref(false);
 const currentTab = ref(0);
 // Context menu: Expand all / Collapse all for every table on the page
 useExpandAllContextMenu();
+
+const scrollToSection = (refName) => {
+  const refs = instance?.proxy?.$refs;
+  if (!refs || !refs[refName]) return;
+  const target = Array.isArray(refs[refName])
+    ? refs[refName][currentTab.value] || refs[refName][0]
+    : refs[refName];
+  const element = target?.$el || target;
+  if (element) {
+    setFocus(element);
+    const offset = element.offsetTop + 300;
+    window.scroll({
+      top: offset,
+      behavior: 'smooth',
+    });
+  }
+};
 
 const links = reactive([
   {
@@ -306,6 +334,30 @@ const mexLinks = reactive([
     linkText: t('pageInventory.fabricAdapters'),
   },
 ]);
+
+const activeLinks = computed(() => (currentTab.value === 0 ? links : mexLinks));
+
+// Context menu: "Navigate to" with the quick links as a submenu
+useContextMenu({
+  items: computed(() => [
+    {
+      key: 'navigateTo',
+      label: t('global.contextMenu.navigateTo'),
+      children: activeLinks.value.map((link) => ({
+        key: `navigate-${link.id}`,
+        label: link.linkText,
+      })),
+    },
+  ]),
+  handlers: computed(() =>
+    Object.fromEntries(
+      activeLinks.value.map((link) => [
+        `navigate-${link.id}`,
+        () => scrollToSection(link.dataRef),
+      ]),
+    ),
+  ),
+});
 
 onBeforeMount(() => {
   getAllInfo('created');

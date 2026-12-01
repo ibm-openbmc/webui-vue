@@ -331,7 +331,11 @@ import stores from '@/store';
 import { onBeforeRouteLeave } from 'vue-router';
 import eventBus from '@/eventBus';
 import { useDeconfigurationRecords } from '@/api/composables/useDeconfigurationRecords';
-import { useExpandAllContextMenu, useExpandableRows } from '@/components/ContextMenu';
+import {
+  useContextMenu,
+  useExpandAllContextMenu,
+  useExpandableRows,
+} from '@/components/ContextMenu';
 import { usePageLoadingBar } from '@/components/Composables/usePageLoadingBar';
 
 // Composables
@@ -367,7 +371,11 @@ const {
 useExpandAllContextMenu();
 useExpandableRows(deconfigRecordsData);
 
-const { startLoader, endLoader } = usePageLoadingBar(isFetching, isError);
+const { startLoader, endLoader } = usePageLoadingBar(
+  isFetching,
+  isError,
+  isProcessing,
+);
 
 const global = stores.GlobalStore();
 
@@ -645,6 +653,38 @@ const onBatchAction = (action) => {
     openModal2.value = true;
   }
 };
+
+// Context menu: Clear all and Export all table actions
+useContextMenu({
+  items: computed(() => [
+    {
+      key: 'clearAll',
+      label: i18n.global.t('global.action.clearAll'),
+      disabled: allEntries.value.length === 0 || !isServerOff(),
+    },
+    {
+      key: 'exportAll',
+      label: i18n.global.t('global.action.exportAll'),
+      disabled: allEntries.value.length === 0,
+    },
+  ]),
+  handlers: {
+    clearAll: () => {
+      if (allEntries.value.length === 0 || !isServerOff()) return;
+      clearAllEntries();
+    },
+    exportAll: () => {
+      if (allEntries.value.length === 0) return;
+      const element = document.createElement('a');
+      element.setAttribute('href', href.value);
+      element.setAttribute('download', exportFileNameByDate());
+      element.style.display = 'none';
+      document.body.appendChild(element);
+      element.click();
+      document.body.removeChild(element);
+    },
+  },
+});
 
 watch(
   () => pagination.filteredData.value,
