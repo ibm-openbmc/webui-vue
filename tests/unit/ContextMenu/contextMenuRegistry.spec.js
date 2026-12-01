@@ -61,4 +61,20 @@ describe('contextMenuRegistry.js', () => {
 
     expect(mergeWithPageItems(commonItems)).toEqual(commonItems);
   });
+
+  it('removes common items listed in a page hide option', () => {
+    const unregister = registerPageItems({
+      items: [],
+      handlers: {},
+      hide: ['screenshot'],
+    });
+
+    expect(mergeWithPageItems(commonItems).map((i) => i.key)).toEqual([
+      'selectAll',
+      'savePageAs',
+    ]);
+
+    unregister();
+    expect(mergeWithPageItems(commonItems)).toEqual(commonItems);
+  });
 });
