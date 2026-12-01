@@ -33,10 +33,21 @@ import {
 //
 // Common items:  ./commonItems.js     Header menu: ./headerItems.js
 
+import {
+  downloadPdfFromCanvas,
+  createPdfFromCanvas,
+  getPdfFileName,
+  sanitizeFileName,
+} from './savePageAs';
+
 export {
   ContextMenuHost,
   useContextMenu,
   useExpandAllContextMenu,
   useExpandableRows,
   useExpandAllState,
+  downloadPdfFromCanvas,
+  createPdfFromCanvas,
+  getPdfFileName,
+  sanitizeFileName,
 };

@@ -157,7 +157,11 @@ import { usePaginatedData } from '@/api/composables/shared/usePaginatedData';
 import { usePageLoadingBar } from '@/components/Composables/usePageLoadingBar';
 import eventBus from '@/eventBus';
 import { useAuditLogs } from '@/api/composables/useAuditLogs';
-import { useExpandAllContextMenu, useExpandableRows } from '@/components/ContextMenu';
+import {
+  useContextMenu,
+  useExpandAllContextMenu,
+  useExpandableRows,
+} from '@/components/ContextMenu';
 
 const { perPage, itemsPerPageOptions } = usePaginationComposable();
 const { successToast, infoToast, errorToast } = useToast();
@@ -179,6 +183,23 @@ const {
 // Context menu: Expand all / Collapse all (all rows of the table)
 useExpandAllContextMenu();
 useExpandableRows(auditLogs);
+
+// Context menu: Download all action
+useContextMenu({
+  items: computed(() => [
+    {
+      key: 'downloadAll',
+      label: i18n.global.t('global.action.downloadAll'),
+      disabled: allLogs.value.length === 0,
+    },
+  ]),
+  handlers: {
+    downloadAll: () => {
+      if (allLogs.value.length === 0) return;
+      downloadEventLogs('all');
+    },
+  },
+});
 
 const { startLoader, endLoader } = usePageLoadingBar(isFetching);
 

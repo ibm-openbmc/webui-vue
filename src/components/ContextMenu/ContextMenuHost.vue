@@ -23,6 +23,24 @@
       style="width: 100%; height: auto"
     />
   </BModal>
+
+  <!-- Save page as PDF preview modal -->
+  <BModal
+    v-model="savePageModalOpen"
+    :title="$t('global.contextMenu.savePageTitle')"
+    ok-only
+    :ok-title="$t('global.contextMenu.savePageDownload')"
+    size="xl"
+    scrollable
+    @ok="downloadPagePdf"
+  >
+    <img
+      v-if="savePageDataUrl"
+      :src="savePageDataUrl"
+      alt="Page preview"
+      style="width: 100%; height: auto"
+    />
+  </BModal>
 </template>
 
 <script setup>
@@ -34,6 +52,7 @@ import useToastComposable from '@/components/Composables/useToastComposable';
 import { getCommonItems, commonActions } from './commonItems';
 import { getHeaderItems, headerActions } from './headerItems';
 import { mergeWithPageItems, getPageHandler } from './contextMenuRegistry';
+import { downloadPdfFromCanvas, getPdfFileName } from './savePageAs';
 
 // Right-clicks inside these areas keep the native browser menu
 const NATIVE_MENU_SELECTOR = '.app-navigation';
@@ -48,6 +67,10 @@ const zone = ref('page');
 const openCount = ref(0);
 const screenshotModalOpen = ref(false);
 const screenshotDataUrl = ref(null);
+const savePageModalOpen = ref(false);
+const savePageDataUrl = ref(null);
+// Canvas of the page captured for the PDF, kept until the PDF is downloaded
+let savePageCanvas = null;
 // Text selected when the menu was opened. Copy is offered only if not empty.
 const selectedText = ref('');
 // Link under the cursor when the menu was opened, if any.
@@ -141,9 +164,9 @@ const getKeyboardPosition = (event) => {
 };
 
 onMounted(() => document.addEventListener('contextmenu', onContextMenu));
-onBeforeUnmount(() =>
-  document.removeEventListener('contextmenu', onContextMenu),
-);
+onBeforeUnmount(() => {
+  document.removeEventListener('contextmenu', onContextMenu);
+});
 
 // Clipboard API needs a secure context (https); fall back to execCommand.
 const copyText = async (text) => {
@@ -181,6 +204,10 @@ const onAction = async (key) => {
     await captureScreenshot();
     return;
   }
+  if (key === 'savePageAs' && !getPageHandler(key)) {
+    await previewPageAsPdf();
+    return;
+  }
   const handler =
     zone.value === 'header'
       ? (headerActions[key] ?? commonActions[key])
@@ -206,20 +233,68 @@ const onLinkAction = (key) => {
   }
 };
 
+const getCaptureDimensions = () => ({
+  width: document.documentElement.scrollWidth || document.body.scrollWidth,
+  height: document.documentElement.scrollHeight || document.body.scrollHeight,
+  windowWidth: document.documentElement.clientWidth || window.innerWidth,
+  windowHeight: document.documentElement.clientHeight || window.innerHeight,
+});
+
+// Captures the whole page (without the context menu) into a canvas.
+const capturePageCanvas = async () => {
+  const { default: html2canvas } = await import('html2canvas');
+  const dims = getCaptureDimensions();
+  return html2canvas(document.body, {
+    useCORS: true,
+    allowTaint: true,
+    scrollX: 0,
+    scrollY: 0,
+    width: dims.width,
+    height: dims.height,
+    windowWidth: dims.windowWidth,
+    windowHeight: dims.windowHeight,
+    scale: 2,
+    onclone: (clonedDoc) => {
+      clonedDoc
+        .querySelectorAll('.context-menu, [data-context-menu]')
+        .forEach((el) => el.remove());
+    },
+    ignoreElements: (element) =>
+      element.classList?.contains('context-menu') ||
+      element.closest?.('.context-menu') ||
+      element.hasAttribute?.('data-html2canvas-ignore'),
+  });
+};
+
 const captureScreenshot = async () => {
   try {
-    const { default: html2canvas } = await import('html2canvas');
-    const canvas = await html2canvas(document.body, {
-      useCORS: true,
-      ignoreElements: (element) =>
-        element.classList?.contains('context-menu') ||
-        element.closest?.('.context-menu') ||
-        element.hasAttribute?.('data-html2canvas-ignore'),
-    });
+    const canvas = await capturePageCanvas();
     screenshotDataUrl.value = canvas.toDataURL('image/png');
     screenshotModalOpen.value = true;
   } catch {
     toast.infoToast(t('global.contextMenu.screenshotUnavailable'));
+  }
+};
+
+const previewPageAsPdf = async () => {
+  try {
+    savePageCanvas = await capturePageCanvas();
+    savePageDataUrl.value = savePageCanvas.toDataURL('image/jpeg', 0.92);
+    savePageModalOpen.value = true;
+  } catch {
+    toast.infoToast(t('global.contextMenu.savePageUnavailable'));
+  }
+};
+
+const downloadPagePdf = async () => {
+  if (!savePageCanvas) return;
+  try {
+    await downloadPdfFromCanvas(
+      savePageCanvas,
+      getPdfFileName(String(route.name || 'page')),
+    );
+  } catch {
+    toast.infoToast(t('global.contextMenu.savePageUnavailable'));
   }
 };
 
@@ -233,4 +308,5 @@ const downloadScreenshot = () => {
     .replace(/:/g, '-')}.png`;
   a.click();
 };
+
 </script>
