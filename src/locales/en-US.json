@@ -50,7 +50,8 @@
             "back": "Back",
             "reload": "Reload",
             "screenshotTitle": "Page Screenshot",
-            "screenshotDownload": "Download",
+            "screenshotDownload": "Download Image",
+            "screenshotDownloadPdf": "Download PDF",
             "screenshotUnavailable": "Screenshot feature requires html2canvas. Install it to enable this option."
         },
         "fileUpload": {

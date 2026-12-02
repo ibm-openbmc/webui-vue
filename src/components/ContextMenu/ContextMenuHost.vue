@@ -6,10 +6,7 @@
   <BModal
     v-model="screenshotModalOpen"
     :title="$t('global.contextMenu.screenshotTitle')"
-    ok-only
-    :ok-title="$t('global.contextMenu.screenshotDownload')"
     size="xl"
-    @ok="downloadScreenshot"
   >
     <img
       v-if="screenshotDataUrl"
@@ -17,6 +14,14 @@
       alt="Page screenshot"
       style="width: 100%; height: auto"
     />
+    <template #footer>
+      <BButton variant="secondary" @click="downloadScreenshotPdf">
+        {{ $t('global.contextMenu.screenshotDownloadPdf') }}
+      </BButton>
+      <BButton variant="primary" @click="downloadScreenshot">
+        {{ $t('global.contextMenu.screenshotDownload') }}
+      </BButton>
+    </template>
   </BModal>
 </template>
 
@@ -48,6 +53,8 @@ const zone = ref('page');
 const openCount = ref(0);
 const screenshotModalOpen = ref(false);
 const screenshotDataUrl = ref(null);
+// Kept outside of reactive state; canvases are large and need no tracking.
+let screenshotCanvas = null;
 // Text selected when the menu was opened. Copy is offered only if not empty.
 const selectedText = ref('');
 // Link under the cursor when the menu was opened, if any.
@@ -249,6 +256,7 @@ const capturePageCanvas = async () => {
 const captureScreenshot = async () => {
   try {
     const canvas = await capturePageCanvas();
+    screenshotCanvas = canvas;
     screenshotDataUrl.value = canvas.toDataURL('image/png');
     screenshotModalOpen.value = true;
   } catch {
@@ -256,14 +264,92 @@ const captureScreenshot = async () => {
   }
 };
 
+const getScreenshotFileName = (extension) =>
+  `${String(route.name || 'page')}-screenshot-${new Date()
+    .toISOString()
+    .slice(0, 19)
+    .replace(/:/g, '-')}.${extension}`;
+
 const downloadScreenshot = () => {
   if (!screenshotDataUrl.value) return;
   const a = document.createElement('a');
   a.href = screenshotDataUrl.value;
-  a.download = `${String(route.name || 'page')}-screenshot-${new Date()
-    .toISOString()
-    .slice(0, 19)
-    .replace(/:/g, '-')}.png`;
+  a.download = getScreenshotFileName('png');
   a.click();
+  screenshotModalOpen.value = false;
+};
+
+// Builds a single-page PDF embedding the canvas as a JPEG (DCTDecode), so no
+// PDF library is needed. The page is the size of the capture (1 css px = 1 pt).
+const buildPdfFromCanvas = (canvas) => {
+  const PDF_MAX_UNITS = 14400; // Maximum page dimension allowed by PDF viewers
+  const CAPTURE_SCALE = 2; // html2canvas scale used in capturePageCanvas
+  const jpegBase64 = canvas.toDataURL('image/jpeg', 0.92).split(',')[1];
+  const jpeg = Uint8Array.from(atob(jpegBase64), (c) => c.charCodeAt(0));
+
+  let pageWidth = canvas.width / CAPTURE_SCALE;
+  let pageHeight = canvas.height / CAPTURE_SCALE;
+  const fit = Math.min(1, PDF_MAX_UNITS / Math.max(pageWidth, pageHeight));
+  pageWidth = Math.round(pageWidth * fit * 100) / 100;
+  pageHeight = Math.round(pageHeight * fit * 100) / 100;
+
+  const encoder = new TextEncoder();
+  const chunks = [];
+  const offsets = [];
+  let length = 0;
+  const write = (data) => {
+    const bytes = typeof data === 'string' ? encoder.encode(data) : data;
+    chunks.push(bytes);
+    length += bytes.length;
+  };
+  const startObject = (id) => {
+    offsets[id] = length;
+    write(`${id} 0 obj\n`);
+  };
+
+  const content = `q ${pageWidth} 0 0 ${pageHeight} 0 0 cm /Im0 Do Q`;
+
+  write('%PDF-1.4\n');
+  startObject(1);
+  write('<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+  startObject(2);
+  write('<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n');
+  startObject(3);
+  write(
+    `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageWidth} ${pageHeight}] ` +
+      '/Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>\nendobj\n',
+  );
+  startObject(4);
+  write(
+    `<< /Type /XObject /Subtype /Image /Width ${canvas.width} ` +
+      `/Height ${canvas.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 ` +
+      `/Filter /DCTDecode /Length ${jpeg.length} >>\nstream\n`,
+  );
+  write(jpeg);
+  write('\nendstream\nendobj\n');
+  startObject(5);
+  write(
+    `<< /Length ${content.length} >>\nstream\n${content}\nendstream\nendobj\n`,
+  );
+
+  const xrefOffset = length;
+  write('xref\n0 6\n0000000000 65535 f \n');
+  for (let id = 1; id <= 5; id += 1) {
+    write(`${String(offsets[id]).padStart(10, '0')} 00000 n \n`);
+  }
+  write(`trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`);
+
+  return new Blob(chunks, { type: 'application/pdf' });
+};
+
+const downloadScreenshotPdf = () => {
+  if (!screenshotCanvas) return;
+  const url = URL.createObjectURL(buildPdfFromCanvas(screenshotCanvas));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = getScreenshotFileName('pdf');
+  a.click();
+  URL.revokeObjectURL(url);
+  screenshotModalOpen.value = false;
 };
 </script>
