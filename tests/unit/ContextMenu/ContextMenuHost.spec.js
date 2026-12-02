@@ -4,7 +4,6 @@ import { createPinia, setActivePinia } from 'pinia';
 import ContextMenuHost from '@/components/ContextMenu/ContextMenuHost.vue';
 import GlobalStore from '@/store/modules/GlobalStore';
 import ContextMenu from '@/components/Global/ContextMenu.vue';
-import * as savePageAsModule from '@/components/ContextMenu/savePageAs';
 import html2canvas from 'html2canvas';
 
 vi.mock('vue-router', async () => {
@@ -111,30 +110,13 @@ describe('ContextMenuHost.vue', () => {
     expect(wrapper.exists()).toBe(true);
   });
 
-  it('opens the PDF preview modal on savePageAs action', async () => {
+  it('opens the screenshot preview modal on screenshot action', async () => {
     const contextMenu = wrapper.findComponent(ContextMenu);
-    contextMenu.vm.$emit('action', 'savePageAs');
+    contextMenu.vm.$emit('action', 'screenshot');
     await flushPromises();
 
     expect(html2canvas).toHaveBeenCalled();
     expect(wrapper.find('.mock-modal img').exists()).toBe(true);
-  });
-
-  it('downloads the PDF when the preview modal is confirmed', async () => {
-    const downloadSpy = vi
-      .spyOn(savePageAsModule, 'downloadPdfFromCanvas')
-      .mockImplementation(() => {});
-
-    const contextMenu = wrapper.findComponent(ContextMenu);
-    contextMenu.vm.$emit('action', 'savePageAs');
-    await flushPromises();
-
-    await wrapper.find('.ok-btn').trigger('click');
-    await flushPromises();
-
-    expect(downloadSpy).toHaveBeenCalledTimes(1);
-    expect(downloadSpy.mock.calls[0][1]).toMatch(/^overview-.*\.pdf$/);
-    downloadSpy.mockRestore();
   });
 
   it('allows native context menu when custom context menu is disabled', async () => {

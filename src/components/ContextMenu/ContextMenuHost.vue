@@ -18,24 +18,6 @@
       style="width: 100%; height: auto"
     />
   </BModal>
-
-  <!-- Save page as PDF preview modal -->
-  <BModal
-    v-model="savePageModalOpen"
-    :title="$t('global.contextMenu.savePageTitle')"
-    ok-only
-    :ok-title="$t('global.contextMenu.savePageDownload')"
-    size="xl"
-    scrollable
-    @ok="downloadPagePdf"
-  >
-    <img
-      v-if="savePageDataUrl"
-      :src="savePageDataUrl"
-      alt="Page preview"
-      style="width: 100%; height: auto"
-    />
-  </BModal>
 </template>
 
 <script setup>
@@ -48,7 +30,6 @@ import GlobalStore from '@/store/modules/GlobalStore';
 import { getCommonItems, commonActions } from './commonItems';
 import { getHeaderItems, headerActions } from './headerItems';
 import { mergeWithPageItems, getPageHandler } from './contextMenuRegistry';
-import { downloadPdfFromCanvas, getPdfFileName } from './savePageAs';
 
 const NAVIGATION_SELECTOR = '.app-navigation';
 const HEADER_SELECTOR = '.app-header';
@@ -67,10 +48,6 @@ const zone = ref('page');
 const openCount = ref(0);
 const screenshotModalOpen = ref(false);
 const screenshotDataUrl = ref(null);
-const savePageModalOpen = ref(false);
-const savePageDataUrl = ref(null);
-// Canvas of the page captured for the PDF, kept until the PDF is downloaded
-let savePageCanvas = null;
 // Text selected when the menu was opened. Copy is offered only if not empty.
 const selectedText = ref('');
 // Link under the cursor when the menu was opened, if any.
@@ -207,10 +184,6 @@ const onAction = async (key) => {
     await captureScreenshot();
     return;
   }
-  if (key === 'savePageAs' && !getPageHandler(key)) {
-    await previewPageAsPdf();
-    return;
-  }
   let handler;
   if (zone.value === 'header') {
     handler = headerActions[key] ?? commonActions[key];
@@ -280,28 +253,6 @@ const captureScreenshot = async () => {
     screenshotModalOpen.value = true;
   } catch {
     toast.infoToast(t('global.contextMenu.screenshotUnavailable'));
-  }
-};
-
-const previewPageAsPdf = async () => {
-  try {
-    savePageCanvas = await capturePageCanvas();
-    savePageDataUrl.value = savePageCanvas.toDataURL('image/jpeg', 0.92);
-    savePageModalOpen.value = true;
-  } catch {
-    toast.infoToast(t('global.contextMenu.savePageUnavailable'));
-  }
-};
-
-const downloadPagePdf = async () => {
-  if (!savePageCanvas) return;
-  try {
-    await downloadPdfFromCanvas(
-      savePageCanvas,
-      getPdfFileName(String(route.name || 'page')),
-    );
-  } catch {
-    toast.infoToast(t('global.contextMenu.savePageUnavailable'));
   }
 };
 

@@ -376,13 +376,11 @@ import useToastComposable from '@/components/Composables/useToastComposable';
 import useDataFormatterGlobal from '../../../components/Composables/useDataFormatterGlobal';
 import useTableRowExpandComposable from '../../../components/Composables/useTableRowExpandComposable';
 import useSearchFilterComposable from '../../../components/Composables/useSearchFilterComposable';
-import { computed, getCurrentInstance, ref, watch } from 'vue';
-import { useI18n } from 'vue-i18n';
+import { computed, ref, watch } from 'vue';
 import eventBus from '@/eventBus';
 import { useEventLogs } from '@/api/composables/useEventLogs';
 import { usePaginatedData } from '@/api/composables/shared/usePaginatedData';
 import {
-  useContextMenu,
   useExpandAllContextMenu,
   useExpandableRows,
 } from '@/components/ContextMenu';
@@ -492,29 +490,6 @@ export default {
     // Context menu: Expand all / Collapse all (all rows of the table)
     useExpandAllContextMenu();
     useExpandableRows(allLogs);
-
-    // Context menu: items specific to this page. Handlers call the component
-    // methods, which are not available in setup().
-    const { t } = useI18n();
-    const vm = getCurrentInstance();
-    useContextMenu({
-      items: computed(() => [
-        {
-          key: 'deleteAll',
-          label: t('global.action.deleteAll'),
-          disabled: allLogs.value.length === 0,
-        },
-        {
-          key: 'downloadAll',
-          label: t('global.action.downloadAll'),
-          disabled: allLogs.value.length === 0,
-        },
-      ]),
-      handlers: {
-        deleteAll: () => vm.proxy.deleteAllLogs(),
-        downloadAll: () => vm.proxy.downloadEventLogs('all'),
-      },
-    });
 
     return {
       eventLogsData,

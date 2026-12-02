@@ -13,14 +13,10 @@ export const getCommonItems = () => [
     disabled: !window.history || window.history.length <= 1,
   },
   { key: 'reload', label: t('global.contextMenu.reload') },
-  {
-    key: 'savePageAs',
-    label: t('global.contextMenu.savePageAs'),
-  },
 ];
 
-// Shared actions. `screenshot` and `savePageAs` are handled by the host (it
-// owns the preview modals).
+// Shared actions. `screenshot` is handled by the host (it owns the preview
+// modal).
 export const commonActions = {
   selectAll: () => {
     const target = document.getElementById('app') || document.body;

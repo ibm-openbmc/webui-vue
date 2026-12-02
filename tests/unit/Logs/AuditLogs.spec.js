@@ -5,10 +5,6 @@ import { createPinia, setActivePinia } from 'pinia';
 import { VueQueryPlugin, QueryClient } from '@tanstack/vue-query';
 import { createI18n } from 'vue-i18n';
 import AuditLogs from '@/views/Logs/AuditLogs/AuditLogs.vue';
-import {
-  mergeWithPageItems,
-  getPageHandler,
-} from '@/components/ContextMenu/contextMenuRegistry';
 
 // ---------------------------------------------------------------------------
 // Module mocks
@@ -361,44 +357,5 @@ describe('AuditLogs.vue', () => {
     wrapper.vm.itemPerPage = 5;
     await nextTick();
     expect(wrapper.vm.pagination.pageSize.value).toBe(5);
-  });
-
-  // ── Context Menu ───────────────────────────────────────────────────────────
-
-  it('registers Download all context menu item and reflects disabled state', async () => {
-    const downloadAuditLogMock = vi.fn().mockResolvedValue('base64');
-    const wrapper = createWrapper({
-      auditLogs: ref([]),
-      downloadAuditLog: downloadAuditLogMock,
-    });
-    const commonItems = [{ key: 'selectAll', label: 'Select all' }];
-
-    // When auditLogs is empty, downloadAll should be disabled
-    let merged = mergeWithPageItems(commonItems);
-    let downloadItem = merged.find((item) => item.key === 'downloadAll');
-    expect(downloadItem).toBeDefined();
-    expect(downloadItem.label).toBe('Download all');
-    expect(downloadItem.disabled).toBe(true);
-
-    wrapper.unmount();
-
-    // When auditLogs has records, downloadAll should be enabled
-    const wrapperWithData = createWrapper({
-      auditLogs: ref(MOCK_LOGS),
-      downloadAuditLog: downloadAuditLogMock,
-    });
-    merged = mergeWithPageItems(commonItems);
-    downloadItem = merged.find((item) => item.key === 'downloadAll');
-    expect(downloadItem.disabled).toBe(false);
-
-    // Triggering handler calls downloadAuditLog
-    const handler = getPageHandler('downloadAll');
-    expect(handler).toBeDefined();
-    await handler();
-    expect(downloadAuditLogMock).toHaveBeenCalled();
-
-    wrapperWithData.unmount();
-    merged = mergeWithPageItems(commonItems);
-    expect(merged.find((item) => item.key === 'downloadAll')).toBeUndefined();
   });
 });

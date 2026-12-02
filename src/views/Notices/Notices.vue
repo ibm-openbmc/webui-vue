@@ -14,8 +14,8 @@ import { useContextMenu } from '@/components/ContextMenu';
 
 const { hideLoader } = useLoadingBar();
 
-// Context menu: no full page screenshot or save page as on this page
-useContextMenu({ hide: ['screenshot', 'savePageAs'] });
+// Context menu: no full page screenshot on this page
+useContextMenu({ hide: ['screenshot'] });
 
 onMounted(() => {
   hideLoader();
