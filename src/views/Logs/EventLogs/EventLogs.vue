@@ -342,19 +342,7 @@
       <alert v-else-if="!pelInfo" variant="info" class="mb-0">
         {{ $t('pageEventLogs.emptyAdditionalData') }}
       </alert>
-      <div v-else>
-        <div class="d-flex justify-content-end mb-2">
-          <b-button @click="copyPelInfo">
-            <icon-checkmark v-if="pelInfoCopied" title="Copied" />
-            <icon-copy v-else title="Copy" />
-          </b-button>
-        </div>
-        <pre
-          class="mb-0"
-          style="font-size: 0.85rem; font-family: 'IBM Plex Mono', monospace"
-          >{{ pelInfo }}</pre
-        >
-      </div>
+      <pre v-else class="mb-0">{{ pelInfo }}</pre>
     </BModal>
 
     <BModal
@@ -378,8 +366,6 @@ import IconTrashcan from '@carbon/icons-vue/es/trash-can/20';
 import IconChevron from '@carbon/icons-vue/es/chevron--down/20';
 import IconDownload from '@carbon/icons-vue/es/download/20';
 import IconView from '@carbon/icons-vue/es/view/20';
-import IconCopy from '@carbon/icons-vue/es/copy/20';
-import IconCheckmark from '@carbon/icons-vue/es/checkmark/20';
 
 import Alert from '@/components/Global/Alert.vue';
 import PageTitle from '@/components/Global/PageTitle.vue';
@@ -417,8 +403,6 @@ export default {
     IconChevron,
     IconDownload,
     IconView,
-    IconCopy,
-    IconCheckmark,
     InfoTooltip,
     PageTitle,
     Search,
@@ -553,7 +537,6 @@ export default {
       pelId: '',
       pelLoading: false,
       pelError: false,
-      pelInfoCopied: false,
       pelCache: {},
       screenshotModalOpen: false,
       screenshotDataUrl: null,
@@ -1065,7 +1048,6 @@ export default {
         this.pelId = id;
         this.pelModalOpen = true;
         this.pelError = false;
-        this.pelInfoCopied = false;
         this.pelInfo = '';
         if (this.pelCache[uri] !== undefined) {
           this.pelInfo = this.pelCache[uri];
@@ -1084,18 +1066,12 @@ export default {
           }
           // Missing data is not an error; the modal shows an empty message
           const isEmpty =
-            returned === undefined ||
-            returned === null ||
-            returned === '' ||
-            (typeof returned === 'object' &&
-              Object.keys(returned).length === 0);
-          let formatted = '';
-          if (!isEmpty) {
-            formatted =
-              typeof returned === 'string'
-                ? returned
-                : JSON.stringify(returned, null, 2);
-          }
+            returned === undefined || returned === null || returned === '';
+          const formatted = isEmpty
+            ? ''
+            : typeof returned === 'string'
+              ? returned
+              : JSON.stringify(returned, null, 2);
           // Don't cache an empty result, so the next open calls the API again
           if (!isEmpty) {
             this.pelCache[uri] = formatted;
