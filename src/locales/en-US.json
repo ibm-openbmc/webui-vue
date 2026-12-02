@@ -56,7 +56,6 @@
             "savePageTitle": "Save Page as PDF",
             "savePageDownload": "Download PDF",
             "savePageUnavailable": "PDF export feature is currently unavailable.",
-            "nativeMenuHint": "Right click on the left navigation panel for the default context menu.",
             "navigateTo": "Navigate to"
         },
         "fileUpload": {
@@ -192,6 +191,8 @@
         "titleShowNavigation": "Show navigation"
     },
     "appNavigation": {
+        "customContextMenu": "Custom context menu",
+        "contextMenuSwitchTooltip": "Toggle between custom and browser native context menu",
         "auditLogs": "@:appPageTitle.auditLogs",
         "capacityOnDemand": "@:appPageTitle.capacityOnDemand",
         "certificates": "@:appPageTitle.certificates",

@@ -1,11 +1,6 @@
 <template>
   <!-- Single right-click context menu for the authenticated app -->
-  <context-menu
-    ref="contextMenuRef"
-    :items="items"
-    :footer="$t('global.contextMenu.nativeMenuHint')"
-    @action="onAction"
-  />
+  <context-menu ref="contextMenuRef" :items="items" @action="onAction" />
 
   <!-- Screenshot preview modal -->
   <BModal
@@ -49,18 +44,23 @@ import { useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import ContextMenu from '@/components/Global/ContextMenu.vue';
 import useToastComposable from '@/components/Composables/useToastComposable';
+import GlobalStore from '@/store/modules/GlobalStore';
 import { getCommonItems, commonActions } from './commonItems';
 import { getHeaderItems, headerActions } from './headerItems';
 import { mergeWithPageItems, getPageHandler } from './contextMenuRegistry';
 import { downloadPdfFromCanvas, getPdfFileName } from './savePageAs';
 
-// Right-clicks inside these areas keep the native browser menu
-const NATIVE_MENU_SELECTOR = '.app-navigation';
+const NAVIGATION_SELECTOR = '.app-navigation';
 const HEADER_SELECTOR = '.app-header';
 
 const { t } = useI18n();
 const route = useRoute();
 const toast = useToastComposable();
+const globalStore = GlobalStore();
+
+const isCustomContextMenuEnabled = computed(
+  () => globalStore.isCustomContextMenuGetter,
+);
 
 const contextMenuRef = ref(null);
 const zone = ref('page');
@@ -124,10 +124,10 @@ const getSelectedText = () => {
 // window.history.length is read fresh.
 const items = computed(() => {
   openCount.value;
-  const list =
-    zone.value === 'header'
-      ? getHeaderItems()
-      : mergeWithPageItems(getCommonItems());
+  let list;
+  if (zone.value === 'header') list = getHeaderItems();
+  else if (zone.value === 'navigation') list = getCommonItems();
+  else list = mergeWithPageItems(getCommonItems());
   return [
     ...getLinkItems(),
     ...(selectedText.value
@@ -141,8 +141,11 @@ const items = computed(() => {
 });
 
 const onContextMenu = (event) => {
-  if (event.target.closest?.(NATIVE_MENU_SELECTOR)) return;
-  zone.value = event.target.closest?.(HEADER_SELECTOR) ? 'header' : 'page';
+  if (!isCustomContextMenuEnabled.value) return;
+  if (event.target.closest?.(HEADER_SELECTOR)) zone.value = 'header';
+  else if (event.target.closest?.(NAVIGATION_SELECTOR)) {
+    zone.value = 'navigation';
+  } else zone.value = 'page';
   // A route can opt out with `meta: { customContextMenu: false }` (see
   // router/routes.js) to keep the native browser menu in the page area.
   if (zone.value === 'page' && route.meta?.customContextMenu === false) return;
@@ -208,10 +211,14 @@ const onAction = async (key) => {
     await previewPageAsPdf();
     return;
   }
-  const handler =
-    zone.value === 'header'
-      ? (headerActions[key] ?? commonActions[key])
-      : (getPageHandler(key) ?? commonActions[key]);
+  let handler;
+  if (zone.value === 'header') {
+    handler = headerActions[key] ?? commonActions[key];
+  } else if (zone.value === 'navigation') {
+    handler = commonActions[key];
+  } else {
+    handler = getPageHandler(key) ?? commonActions[key];
+  }
   await handler?.();
 };
 
@@ -308,5 +315,4 @@ const downloadScreenshot = () => {
     .replace(/:/g, '-')}.png`;
   a.click();
 };
-
 </script>

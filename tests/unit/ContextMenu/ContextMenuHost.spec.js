@@ -1,13 +1,19 @@
 import { mount, flushPromises } from '@vue/test-utils';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { createPinia, setActivePinia } from 'pinia';
 import ContextMenuHost from '@/components/ContextMenu/ContextMenuHost.vue';
+import GlobalStore from '@/store/modules/GlobalStore';
 import ContextMenu from '@/components/Global/ContextMenu.vue';
 import * as savePageAsModule from '@/components/ContextMenu/savePageAs';
 import html2canvas from 'html2canvas';
 
-vi.mock('vue-router', () => ({
-  useRoute: vi.fn().mockReturnValue({ name: 'overview', meta: {} }),
-}));
+vi.mock('vue-router', async () => {
+  const actual = await vi.importActual('vue-router');
+  return {
+    ...actual,
+    useRoute: vi.fn().mockReturnValue({ name: 'overview', meta: {} }),
+  };
+});
 
 vi.mock('vue-i18n', async () => {
   const actual = await vi.importActual('vue-i18n');
@@ -43,6 +49,9 @@ describe('ContextMenuHost.vue', () => {
   let originalRevokeObjectURL;
 
   beforeEach(() => {
+    const pinia = createPinia();
+    setActivePinia(pinia);
+
     originalGetContext = HTMLCanvasElement.prototype.getContext;
     originalToDataURL = HTMLCanvasElement.prototype.toDataURL;
     originalCreateObjectURL = URL.createObjectURL;
@@ -63,6 +72,7 @@ describe('ContextMenuHost.vue', () => {
 
     wrapper = mount(ContextMenuHost, {
       global: {
+        plugins: [pinia],
         mocks: {
           $t: (key) => key,
         },
@@ -80,6 +90,9 @@ describe('ContextMenuHost.vue', () => {
             name: 'ContextMenu',
             props: ['items', 'footer'],
             template: '<div class="mock-context-menu" />',
+            methods: {
+              open: vi.fn(),
+            },
           },
         },
       },
@@ -87,6 +100,7 @@ describe('ContextMenuHost.vue', () => {
   });
 
   afterEach(() => {
+    wrapper?.unmount();
     HTMLCanvasElement.prototype.getContext = originalGetContext;
     HTMLCanvasElement.prototype.toDataURL = originalToDataURL;
     URL.createObjectURL = originalCreateObjectURL;
@@ -121,5 +135,39 @@ describe('ContextMenuHost.vue', () => {
     expect(downloadSpy).toHaveBeenCalledTimes(1);
     expect(downloadSpy.mock.calls[0][1]).toMatch(/^overview-.*\.pdf$/);
     downloadSpy.mockRestore();
+  });
+
+  it('allows native context menu when custom context menu is disabled', async () => {
+    const globalStore = GlobalStore();
+    globalStore.setCustomContextMenu(false);
+    await flushPromises();
+
+    const event = new MouseEvent('contextmenu', {
+      bubbles: true,
+      cancelable: true,
+      clientX: 100,
+      clientY: 100,
+    });
+    const preventDefaultSpy = vi.spyOn(event, 'preventDefault');
+
+    document.dispatchEvent(event);
+    expect(preventDefaultSpy).not.toHaveBeenCalled();
+  });
+
+  it('opens custom context menu when custom context menu is enabled', async () => {
+    const globalStore = GlobalStore();
+    globalStore.setCustomContextMenu(true);
+    await flushPromises();
+
+    const event = new MouseEvent('contextmenu', {
+      bubbles: true,
+      cancelable: true,
+      clientX: 100,
+      clientY: 100,
+    });
+    const preventDefaultSpy = vi.spyOn(event, 'preventDefault');
+
+    document.dispatchEvent(event);
+    expect(preventDefaultSpy).toHaveBeenCalled();
   });
 });

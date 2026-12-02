@@ -170,6 +170,10 @@ export const GlobalStore = defineStore('global', {
     isUtcDisplay: localStorage.getItem('storedUtcDisplay')
       ? JSON.parse(localStorage.getItem('storedUtcDisplay'))
       : true,
+    isCustomContextMenu:
+      localStorage.getItem('storedCustomContextMenu') !== null
+        ? JSON.parse(localStorage.getItem('storedCustomContextMenu'))
+        : true,
     username: localStorage.getItem('storedUsername'),
     currentUser: JSON.parse(localStorage.getItem('storedCurrentUser')),
     isAuthorized: true,
@@ -221,6 +225,7 @@ export const GlobalStore = defineStore('global', {
     expirationDateGetter: (state) => state.expirationDate,
     languagePreferenceGetter: (state) => state.languagePreference,
     isUtcDisplayGetter: (state) => state.isUtcDisplay,
+    isCustomContextMenuGetter: (state) => state.isCustomContextMenu,
     serverStatusGetter: (state) => state.serverStatus,
     usernameGetter: (state) => state.username,
     hmcManagedGetter: (state) => state.hmcManaged,
@@ -410,6 +415,13 @@ export const GlobalStore = defineStore('global', {
     },
     setUtcTime(isUtcDisplay) {
       this.isUtcDisplay = isUtcDisplay;
+    },
+    setCustomContextMenu(isCustomContextMenu) {
+      this.isCustomContextMenu = isCustomContextMenu;
+      localStorage.setItem(
+        'storedCustomContextMenu',
+        JSON.stringify(isCustomContextMenu),
+      );
     },
     setFirmwareSwitchInProgress(payload) {
       const { inProgress, success } = normalisePayload(payload);

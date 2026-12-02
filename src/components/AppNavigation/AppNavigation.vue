@@ -51,6 +51,23 @@
           </template>
         </BNav>
       </nav>
+      <div class="nav-footer">
+        <div
+          class="context-menu-checkbox-wrapper"
+          :title="$t('appNavigation.contextMenuSwitchTooltip')"
+        >
+          <BFormCheckbox
+            id="custom-context-menu-checkbox"
+            v-model="isCustomContextMenu"
+            class="context-menu-checkbox"
+            data-test-id="nav-switch-custom-context-menu"
+          >
+            <span class="context-menu-checkbox-label">
+              {{ $t('appNavigation.customContextMenu') }}
+            </span>
+          </BFormCheckbox>
+        </div>
+      </div>
     </div>
     <transition name="fade">
       <div
@@ -71,11 +88,12 @@ import { ref, watch, onMounted, computed } from 'vue';
 import AppNavigationData from './AppNavigationData';
 import { useRoute } from 'vue-router';
 import IconChevronUp from '@carbon/icons-vue/es/chevron--up/16';
-import stores from '@/store';
+import GlobalStore from '@/store/modules/GlobalStore';
+import UserManagementStore from '@/store/modules/SecurityAndAccess/UserManagementStore';
 import eventBus from '@/eventBus';
 
-const globalStore = stores.GlobalStore();
-const userManagementStore = stores.UserManagementStore();
+const globalStore = GlobalStore();
+const userManagementStore = UserManagementStore();
 
 const navigationItems = AppNavigationData().navigationItems;
 
@@ -104,6 +122,11 @@ const hmcMangedInfo = computed(() => {
 });
 const currentUser = computed(() => {
   return globalStore.currentUserGetter;
+});
+
+const isCustomContextMenu = computed({
+  get: () => globalStore.isCustomContextMenuGetter,
+  set: (val) => globalStore.setCustomContextMenu(val),
 });
 
 watch(route, () => {
@@ -273,7 +296,9 @@ svg {
   bottom: 0;
   left: 0;
   z-index: $zindex-fixed;
-  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
   background-color: $light;
   transform: translateX(-300px);
   transition: transform cubic-bezier(0.2, 0, 1, 0.9) 240ms;
@@ -288,6 +313,55 @@ svg {
   @include media-breakpoint-up($responsive-layout-bp) {
     transition-duration: 70ms;
     transform: translateX(0);
+  }
+
+  nav {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+}
+
+.nav-footer {
+  flex-shrink: 0;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  padding: math.div($spacer, 4) math.div($spacer, 1.5);
+  border-top: 1px solid shift-color($light, 8%);
+}
+
+.context-menu-checkbox-wrapper {
+  display: inline-flex;
+  align-items: center;
+}
+
+.context-menu-checkbox {
+  margin-bottom: 0;
+  min-height: auto;
+  font-size: 0.3625rem;
+  opacity: 0.65;
+  transition: opacity 150ms ease-in-out;
+
+  &:hover {
+    opacity: 1;
+  }
+
+  :deep(.form-check-label) {
+    font-size: 0.1625rem !important;
+    line-height: 1.2;
+    color: $gray-600 !important;
+    user-select: none;
+    cursor: pointer;
+    padding-left: 0.15rem;
+  }
+
+  :deep(.form-check-input) {
+    cursor: pointer;
+    width: 0.65rem;
+    height: 0.65rem;
+    margin-top: 0.1rem;
+    border-radius: 2px;
   }
 }
 .nav-overlay {
