@@ -49,14 +49,9 @@
             "screenshot": "Full page screenshot",
             "back": "Back",
             "reload": "Reload",
-            "savePageAs": "Save page as…",
             "screenshotTitle": "Page Screenshot",
             "screenshotDownload": "Download",
-            "screenshotUnavailable": "Screenshot feature requires html2canvas. Install it to enable this option.",
-            "savePageTitle": "Save Page as PDF",
-            "savePageDownload": "Download PDF",
-            "savePageUnavailable": "PDF export feature is currently unavailable.",
-            "navigateTo": "Navigate to"
+            "screenshotUnavailable": "Screenshot feature requires html2canvas. Install it to enable this option."
         },
         "fileUpload": {
             "browseText": "Add file",
@@ -537,15 +532,6 @@
         "processorChips": "Processor chips",
         "processorCores": "Processor cores",
         "totalCores": "Total cores",
-        "contextMenu": {
-            "powerOff": "Power off server",
-            "powerOffModalTitle": "Power off server",
-            "powerOffModalMessage": "Are you sure you want to power off the server? This will perform an orderly shutdown.",
-            "powerOffRequested": "Power off initiated",
-            "powerOffSuccess": "Power off completed successfully",
-            "powerOffError": "Failed to power off the server.",
-            "powerOffTimeout": "The server did not power off within the expected time."
-        },
         "alert": {
             "message": "Memory dimms and processor cores can be configured or deconfigured only when the server is powered off.",
             "warning": "If memory event occurred at runtime and server has not yet been rebooted then the memory resource is still in use. Once server is rebooted, the memory resource will become deconfigured and not in use."
@@ -778,15 +764,6 @@
         }
     },
     "pageFactoryReset": {
-        "contextMenu": {
-            "powerOff": "Power off server",
-            "powerOffModalTitle": "Power off server",
-            "powerOffModalMessage": "Are you sure you want to power off the server? This will perform an orderly shutdown.",
-            "powerOffRequested": "Power off initiated",
-            "powerOffSuccess": "Power off completed successfully",
-            "powerOffError": "Failed to power off the server.",
-            "powerOffTimeout": "The server did not power off within the expected time."
-        },
         "alert": "System must be powered off to reset",
         "description": "These functions do not perform a secure delete of any sensitive data.",
         "form": {
@@ -825,16 +802,6 @@
         }
     },
     "pageFieldCoreOverride": {
-        "contextMenu": {
-            "reboot": "Reboot server",
-            "rebootModalTitle": "Reboot server",
-            "rebootModalMessage": "Are you sure you want to reboot the server? This will perform an orderly reboot.",
-            "rebootStarted": "Server reboot started.",
-            "rebootCompleted": "Server reboot completed. The server is on.",
-            "rebootError": "Failed to reboot the server.",
-            "rebootNotOff": "The server did not power off after the reboot was requested.",
-            "rebootNotOn": "The server did not power back on within the expected time."
-        },
         "changeConfiguration": "Change configuration",
         "configuredCores": "Configured cores",
         "currentConfiguration": "Current configuration",
@@ -854,15 +821,6 @@
         }
     },
     "pageFirmware": {
-        "contextMenu": {
-            "powerOff": "Power off server",
-            "powerOffModalTitle": "Power off server",
-            "powerOffModalMessage": "Are you sure you want to power off the server? This will perform an orderly shutdown.",
-            "powerOffRequested": "Power off initiated",
-            "powerOffSuccess": "Power off completed successfully",
-            "powerOffError": "Failed to power off the server.",
-            "powerOffTimeout": "The server did not power off within the expected time."
-        },
         "cardActionSwitchToRunning": "Switch to running",
         "cardBodyVersion": "Version",
         "cardTitleBackup": "Backup image",
@@ -1428,14 +1386,6 @@
         "description": "The requested resource could not be found."
     },
     "pagePcieTopology": {
-        "contextMenu": {
-            "powerOn": "Power on server",
-            "powerOnModalTitle": "Power on server",
-            "powerOnModalMessage": "Are you sure you want to power on the server?",
-            "powerOnRequested": "Power on initiated",
-            "powerOnSuccess": "Power on completed successfully",
-            "powerOnError": "Failed to power on the server."
-        },
         "alert": "This page might take a few minutes to load.",
         "bridgeOrHost": "PCIe bridge or CAPI host",
         "cableLength": "Cable length",

@@ -72,92 +72,31 @@
 
     <!-- Modals -->
     <modal-reset :reset-type="resetOption" @ok-confirm="onOkConfirm" />
-
-    <!-- Power off confirmation (opened from the context menu) -->
-    <BModal
-      v-model="isPowerOffModalOpen"
-      :title="$t('pageFactoryReset.contextMenu.powerOffModalTitle')"
-      ok-variant="danger"
-      :ok-title="$t('pageFactoryReset.contextMenu.powerOff')"
-      :cancel-title="$t('global.action.cancel')"
-      @ok="onPowerOffConfirm"
-    >
-      <p>{{ $t('pageFactoryReset.contextMenu.powerOffModalMessage') }}</p>
-    </BModal>
   </BContainer>
 </template>
 
 <script setup>
-import { ref, computed } from 'vue';
+import { ref } from 'vue';
 import { onBeforeRouteLeave } from 'vue-router';
-import { useI18n } from 'vue-i18n';
 import Alert from '@/components/Global/Alert.vue';
 import PageTitle from '@/components/Global/PageTitle.vue';
 import ModalReset from './FactoryResetModal.vue';
-import { useContextMenu } from '@/components/ContextMenu';
 import useLoadingBar from '@/components/Composables/useLoadingBarComposable';
 import useToastComposable from '@/components/Composables/useToastComposable';
 import stores from '@/store';
 import eventBus from '@/eventBus';
 import { useFactoryReset } from '@/api/composables/useFactoryReset';
 import { useSystemInfo } from '@/api/composables/useSystemInfo';
-import { useDelayedPowerOff } from '@/api/composables/useDelayedPowerOff';
 
-const { t } = useI18n();
 const toast = useToastComposable();
 const { hideLoader, startLoader, endLoader } = useLoadingBar();
 
 const { resetBios, resetToDefaults, isResetting } = useFactoryReset();
 
 const authentication = stores.AuthenticationStore();
-const { serverStatus, refetch: refetchSystemInfo } = useSystemInfo();
+const { serverStatus } = useSystemInfo();
 
 const resetOption = ref('resetBios');
-
-// ── Context menu: power off server ──────────────────────────────────────────
-const { isPowerOffRequested, requestPowerOff } = useDelayedPowerOff();
-const isPowerOffModalOpen = ref(false);
-
-// Disabled while the server is off, and from the moment a power off has been
-// confirmed. After a confirmed power off it stays disabled until the page is
-// loaded again; it is enabled back only if the request or the check fails.
-const isPowerOffDisabled = computed(
-  () => serverStatus.value === 'off' || isPowerOffRequested.value,
-);
-
-function onPowerOffConfirm() {
-  requestPowerOff({
-    onPoweredOff: () => {
-      toast.successToast(t('pageFactoryReset.contextMenu.powerOffSuccess'));
-      refetchSystemInfo();
-    },
-    onTimeout: () =>
-      toast.warningToast(t('pageFactoryReset.contextMenu.powerOffTimeout')),
-  })
-    .then(() =>
-      toast.infoToast(t('pageFactoryReset.contextMenu.powerOffRequested')),
-    )
-    .catch(() =>
-      toast.errorToast(t('pageFactoryReset.contextMenu.powerOffError')),
-    );
-}
-
-useContextMenu({
-  items: computed(() => [
-    {
-      key: 'powerOffServer',
-      label: t('pageFactoryReset.contextMenu.powerOff'),
-      disabled: isPowerOffDisabled.value,
-    },
-  ]),
-  handlers: {
-    powerOffServer: () => {
-      if (isPowerOffDisabled.value) return;
-      isPowerOffModalOpen.value = true;
-    },
-  },
-});
-// ── End context menu ─────────────────────────────────────────────────────────
 
 onBeforeRouteLeave(() => {
   hideLoader();

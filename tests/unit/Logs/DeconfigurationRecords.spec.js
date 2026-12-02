@@ -5,10 +5,6 @@ import { createPinia, setActivePinia } from 'pinia';
 import { VueQueryPlugin, QueryClient } from '@tanstack/vue-query';
 import { createI18n } from 'vue-i18n';
 import DeconfigurationRecords from '@/views/Logs/DeconfigurationRecords/DeconfigurationRecords.vue';
-import {
-  mergeWithPageItems,
-  getPageHandler,
-} from '@/components/ContextMenu/contextMenuRegistry';
 
 // ---------------------------------------------------------------------------
 // Module mocks
@@ -521,65 +517,5 @@ describe('DeconfigurationRecords.vue', () => {
     });
     await nextTick();
     expect(wrapper.vm.recordItems).toEqual(MOCK_RECORDS);
-  });
-
-  // ── Context Menu ───────────────────────────────────────────────────────────
-
-  it('registers Clear all and Export all context menu items with correct disabled states', async () => {
-    mockGlobalStore.serverStatusGetter = 'off';
-    const wrapper = createWrapper({ allRecords: ref([]) });
-    const commonItems = [{ key: 'selectAll', label: 'Select all' }];
-
-    // Empty records: both should be disabled
-    let merged = mergeWithPageItems(commonItems);
-    let clearItem = merged.find((item) => item.key === 'clearAll');
-    let exportItem = merged.find((item) => item.key === 'exportAll');
-
-    expect(clearItem).toBeDefined();
-    expect(clearItem.label).toBe('Clear all');
-    expect(clearItem.disabled).toBe(true);
-
-    expect(exportItem).toBeDefined();
-    expect(exportItem.label).toBe('Export all');
-    expect(exportItem.disabled).toBe(true);
-
-    wrapper.unmount();
-
-    // With records and server off: both should be enabled
-    const wrapperWithData = createWrapper({ allRecords: ref(MOCK_RECORDS) });
-    merged = mergeWithPageItems(commonItems);
-    clearItem = merged.find((item) => item.key === 'clearAll');
-    exportItem = merged.find((item) => item.key === 'exportAll');
-
-    expect(clearItem.disabled).toBe(false);
-    expect(exportItem.disabled).toBe(false);
-
-    // If server is not off: clearAll becomes disabled, exportAll stays enabled
-    mockGlobalStore.serverStatusGetter = 'on';
-    merged = mergeWithPageItems(commonItems);
-    clearItem = merged.find((item) => item.key === 'clearAll');
-    exportItem = merged.find((item) => item.key === 'exportAll');
-    expect(clearItem.disabled).toBe(true);
-    expect(exportItem.disabled).toBe(false);
-
-    // Calling clearAll handler opens modal
-    mockGlobalStore.serverStatusGetter = 'off';
-    const clearHandler = getPageHandler('clearAll');
-    expect(clearHandler).toBeDefined();
-    clearHandler();
-    expect(wrapperWithData.vm.openModal).toBe(true);
-
-    // Calling exportAll handler creates download link
-    const exportHandler = getPageHandler('exportAll');
-    expect(exportHandler).toBeDefined();
-    const createElementSpy = vi.spyOn(document, 'createElement');
-    exportHandler();
-    expect(createElementSpy).toHaveBeenCalledWith('a');
-    createElementSpy.mockRestore();
-
-    wrapperWithData.unmount();
-    merged = mergeWithPageItems(commonItems);
-    expect(merged.find((item) => item.key === 'clearAll')).toBeUndefined();
-    expect(merged.find((item) => item.key === 'exportAll')).toBeUndefined();
   });
 });

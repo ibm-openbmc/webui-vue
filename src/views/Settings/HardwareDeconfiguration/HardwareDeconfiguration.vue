@@ -47,7 +47,6 @@
         </BCol>
       </BRow>
     </page-section>
-
   </BContainer>
 </template>
 

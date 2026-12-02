@@ -288,20 +288,6 @@
     <!-- Modals -->
     <modal-reset :reset-type="resetOption" :reset-uri="resetLinkUri" />
     <modal-leds :selected-obj="selectedObj" />
-
-    <!-- Power on confirmation (opened from the context menu) -->
-    <b-modal
-      v-model="isPowerOnModalOpen"
-      :title="i18n.global.t('pagePcieTopology.contextMenu.powerOnModalTitle')"
-      ok-variant="primary"
-      :ok-title="i18n.global.t('pagePcieTopology.contextMenu.powerOn')"
-      :cancel-title="i18n.global.t('global.action.cancel')"
-      @ok="onPowerOnConfirm"
-    >
-      <p>
-        {{ i18n.global.t('pagePcieTopology.contextMenu.powerOnModalMessage') }}
-      </p>
-    </b-modal>
   </b-container>
 </template>
 
@@ -337,12 +323,6 @@ import { BTable } from 'bootstrap-vue-next';
 import { usePaginatedData } from '@/api/composables/shared/usePaginatedData';
 import { usePcieTopology } from '@/api/composables/usePcieTopology';
 import {
-  useServerBmcInfo,
-  useServerPowerControl,
-  useServerSystemInfo,
-} from '@/api/composables/useServerPowerOperations';
-import {
-  useContextMenu,
   useExpandAllContextMenu,
   useExpandableRows,
 } from '@/components/ContextMenu';
@@ -354,7 +334,7 @@ const { searchFilterInput, onChangeSearch, onClearSearch } =
 const { getFilteredTableData } = useTableFilter();
 const { startLoader, endLoader } = useLoadingBar();
 const { dataFormatter } = useDataFormatterGlobal();
-const { successToast, errorToast, infoToast } = useToast();
+const { successToast, errorToast } = useToast();
 
 const globalStore = stores.GlobalStore();
 
@@ -533,100 +513,6 @@ const isInPhypStandby = computed(() => {
 });
 const isServiceUser = computed(() => {
   return globalStore.isServiceUser;
-});
-
-// Context menu: Save PCIe topology table action
-useContextMenu({
-  items: computed(() => {
-    if (!isServiceUser.value) return [];
-    return [
-      {
-        key: 'savePcieTopology',
-        label: i18n.global.t('pagePcieTopology.savePcieTopology'),
-        disabled: isBusy.value,
-      },
-    ];
-  }),
-  handlers: {
-    savePcieTopology: () => {
-      if (isBusy.value) return;
-      savePcieTopology();
-    },
-  },
-});
-
-// Context menu: power on server
-// useServerSystemInfo keeps globalStore.bootProgress in sync with the system
-// resource, so isInPhypStandby updates without any polling in this page.
-const { serverStatus, refetchSystem } = useServerSystemInfo();
-const { bmc } = useServerBmcInfo();
-const { isOperationInProgress, serverPowerOn } = useServerPowerControl();
-const isPowerOnModalOpen = ref(false);
-const isPowerOnRequested = ref(false);
-// True once the power on request has been accepted by the BMC and until the
-// success message has been shown
-const isPowerOnAccepted = ref(false);
-
-// Enabled only while the server is off. After a confirmed power on it stays
-// disabled until the page is loaded again; it is enabled back only if the
-// request fails.
-const isPowerOnDisabled = computed(
-  () =>
-    serverStatus.value !== 'off' ||
-    isPowerOnRequested.value ||
-    isOperationInProgress.value,
-);
-
-function onPowerOnConfirm() {
-  const isBmcReady =
-    bmc.value?.powerState === 'On' &&
-    bmc.value?.statusState === 'Enabled' &&
-    bmc.value?.health === 'OK';
-  if (!isBmcReady) {
-    errorToast(i18n.global.t('pageServerPowerOperations.toast.errorPowerOn'));
-    return;
-  }
-  isPowerOnRequested.value = true;
-  serverPowerOn()
-    .then(() => {
-      isPowerOnAccepted.value = true;
-      infoToast(i18n.global.t('pagePcieTopology.contextMenu.powerOnRequested'));
-    })
-    .catch(() => {
-      isPowerOnRequested.value = false;
-      errorToast(i18n.global.t('pagePcieTopology.contextMenu.powerOnError'));
-    });
-}
-
-// The power operation is finished when isOperationInProgress goes back to
-// false after an accepted request. Fetch the system resource right away so the
-// boot progress is current instead of waiting for the next scheduled refetch.
-watch(isOperationInProgress, (inProgress) => {
-  if (!inProgress && isPowerOnAccepted.value) refetchSystem();
-});
-
-// Show the success message once the power operation has finished and the
-// system is at least in PHYP standby.
-watch([isOperationInProgress, isInPhypStandby], ([inProgress, inStandby]) => {
-  if (!isPowerOnAccepted.value || inProgress || !inStandby) return;
-  isPowerOnAccepted.value = false;
-  successToast(i18n.global.t('pagePcieTopology.contextMenu.powerOnSuccess'));
-});
-
-useContextMenu({
-  items: computed(() => [
-    {
-      key: 'powerOnServer',
-      label: i18n.global.t('pagePcieTopology.contextMenu.powerOn'),
-      disabled: isPowerOnDisabled.value,
-    },
-  ]),
-  handlers: {
-    powerOnServer: () => {
-      if (isPowerOnDisabled.value) return;
-      isPowerOnModalOpen.value = true;
-    },
-  },
 });
 
 watch(

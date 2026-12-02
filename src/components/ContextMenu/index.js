@@ -17,7 +17,7 @@ import {
 //   });
 // Page items are appended after the common items (separated by a divider)
 // and are removed when the page unmounts. An item whose key matches a common
-// item (selectAll, screenshot, back, reload, savePageAs) replaces it.
+// item (selectAll, screenshot, back, reload) replaces it.
 // To remove a common item on a page: useContextMenu({ hide: ['screenshot'] }).
 //
 // Native menu instead of the custom one for a page: set the flag on the route
@@ -34,21 +34,10 @@ import {
 //
 // Common items:  ./commonItems.js     Header menu: ./headerItems.js
 
-import {
-  downloadPdfFromCanvas,
-  createPdfFromCanvas,
-  getPdfFileName,
-  sanitizeFileName,
-} from './savePageAs';
-
 export {
   ContextMenuHost,
   useContextMenu,
   useExpandAllContextMenu,
   useExpandableRows,
   useExpandAllState,
-  downloadPdfFromCanvas,
-  createPdfFromCanvas,
-  getPdfFileName,
-  sanitizeFileName,
 };
