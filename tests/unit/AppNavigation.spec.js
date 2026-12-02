@@ -4,7 +4,7 @@ import { createRouter, createWebHistory } from 'vue-router';
 import { createPinia, setActivePinia } from 'pinia';
 import AppNavigation from '@/components/AppNavigation/AppNavigation.vue';
 import eventBus from '@/eventBus';
-import stores from '@/store';
+import GlobalStore from '@/store/modules/GlobalStore';
 
 vi.mock('@/components/AppNavigation/AppNavigationData', () => {
   return () => ({
@@ -46,7 +46,7 @@ describe('AppNavigation.vue', () => {
   beforeEach(() => {
     const pinia = createPinia();
     setActivePinia(pinia);
-    globalStore = stores.GlobalStore();
+    globalStore = GlobalStore();
     vi.spyOn(globalStore, 'modelTypeGetter', 'get').mockReturnValue(
       'TestModel',
     );
@@ -106,5 +106,15 @@ describe('AppNavigation.vue', () => {
     await wrapper.vm.$nextTick();
     expect(spy).toHaveBeenCalledWith('change-is-navigation-open', false);
     spy.mockRestore();
+  });
+
+  it('renders custom context menu switch and updates store on change', async () => {
+    const switchEl = wrapper.find('[data-test-id="nav-switch-custom-context-menu"]');
+    expect(switchEl.exists()).toBe(true);
+
+    const setSpy = vi.spyOn(globalStore, 'setCustomContextMenu');
+    wrapper.vm.isCustomContextMenu = false;
+    await wrapper.vm.$nextTick();
+    expect(setSpy).toHaveBeenCalledWith(false);
   });
 });
