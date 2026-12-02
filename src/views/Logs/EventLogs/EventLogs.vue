@@ -243,15 +243,19 @@
               v-for="(action, index) in row.item.actions"
               :key="index"
               :value="action.value"
-              :title="action.title"
+              :title="getActionTitle(action)"
               :row-data="row.item"
-              :data-test-id="`eventLogs-button-deleteRow-${row.index}`"
+              :data-test-id="`eventLogs-button-${action.value}Row-${row.index}`"
               @click-table-action="onTableRowAction($event, row.item)"
             >
               <template #icon>
                 <icon-download
                   v-if="action.value === 'download'"
                   aria-label="download"
+                />
+                <icon-view
+                  v-if="action.value === 'display'"
+                  aria-label="display"
                 />
                 <icon-trashcan
                   v-if="action.value === 'delete'"
@@ -320,6 +324,39 @@
       />
     </BModal>
 
+    <!-- PEL information modal -->
+    <BModal
+      v-model="pelModalOpen"
+      :title="$t('pageEventLogs.pelInfoTitle', { id: pelId })"
+      ok-only
+      :ok-title="$t('global.action.close')"
+      size="xl"
+      scrollable
+    >
+      <div v-if="pelLoading" class="d-flex justify-content-center my-4">
+        <BSpinner variant="primary" :label="$t('global.table.loading')" />
+      </div>
+      <alert v-else-if="pelError" variant="danger" class="mb-0">
+        {{ $t('pageEventLogs.toast.errorDisplayAdditionalData') }}
+      </alert>
+      <alert v-else-if="!pelInfo" variant="info" class="mb-0">
+        {{ $t('pageEventLogs.emptyAdditionalData') }}
+      </alert>
+      <div v-else>
+        <div class="d-flex justify-content-end mb-2">
+          <b-button @click="copyPelInfo">
+            <icon-checkmark v-if="pelInfoCopied" title="Copied" />
+            <icon-copy v-else title="Copy" />
+          </b-button>
+        </div>
+        <pre
+          class="mb-0"
+          style="font-size: 0.85rem; font-family: 'IBM Plex Mono', monospace"
+          >{{ pelInfo }}</pre
+        >
+      </div>
+    </BModal>
+
     <BModal
       v-model="openModal"
       :title="deleteTitle"
@@ -340,7 +377,11 @@ import IconDelete from '@carbon/icons-vue/es/trash-can/20';
 import IconTrashcan from '@carbon/icons-vue/es/trash-can/20';
 import IconChevron from '@carbon/icons-vue/es/chevron--down/20';
 import IconDownload from '@carbon/icons-vue/es/download/20';
+import IconView from '@carbon/icons-vue/es/view/20';
+import IconCopy from '@carbon/icons-vue/es/copy/20';
+import IconCheckmark from '@carbon/icons-vue/es/checkmark/20';
 
+import Alert from '@/components/Global/Alert.vue';
 import PageTitle from '@/components/Global/PageTitle.vue';
 import StatusIcon from '@/components/Global/StatusIcon.vue';
 import Search from '@/components/Global/Search.vue';
@@ -370,10 +411,14 @@ import stores from '../../../store';
 
 export default {
   components: {
+    Alert,
     IconDelete,
     IconTrashcan,
     IconChevron,
     IconDownload,
+    IconView,
+    IconCopy,
+    IconCheckmark,
     InfoTooltip,
     PageTitle,
     Search,
@@ -503,6 +548,13 @@ export default {
       deleteTitle: '',
       deleteType: '',
       uris: [],
+      pelModalOpen: false,
+      pelInfo: '',
+      pelId: '',
+      pelLoading: false,
+      pelError: false,
+      pelInfoCopied: false,
+      pelCache: {},
       screenshotModalOpen: false,
       screenshotDataUrl: null,
       allRowsExpanded: false,
@@ -749,6 +801,14 @@ export default {
           break;
       }
     },
+    copyPelInfo() {
+      navigator.clipboard.writeText(this.pelInfo).then(() => {
+        this.pelInfoCopied = true;
+        setTimeout(() => {
+          this.pelInfoCopied = false;
+        }, 5000);
+      });
+    },
     expandAllRows() {
       const rows = this.paginatedLogs;
       if (!rows) return;
@@ -966,10 +1026,25 @@ export default {
         this.openModal = false;
       }
     },
+    getActionTitle(action) {
+      if (action.title) {
+        return action.title;
+      }
+      switch (action.value) {
+        case 'display':
+          return this.$t('pageEventLogs.displayAdditionalData');
+        case 'download':
+          return this.$t('pageEventLogs.additionalDataUri');
+        case 'delete':
+          return this.$t('global.action.delete');
+        default:
+          return '';
+      }
+    },
     onFilterChange({ activeFilters }) {
       this.activeFilters = activeFilters;
     },
-    async onTableRowAction(action, { uri }) {
+    async onTableRowAction(action, { uri, id }) {
       if (action === 'delete') {
         this.uris = [uri];
         this.openModal = true;
@@ -985,6 +1060,58 @@ export default {
         } finally {
           this.downloadFile(pelJsonInfo);
           useLoadingBar().endLoader();
+        }
+      } else if (action === 'display') {
+        this.pelId = id;
+        this.pelModalOpen = true;
+        this.pelError = false;
+        this.pelInfoCopied = false;
+        this.pelInfo = '';
+        if (this.pelCache[uri] !== undefined) {
+          this.pelInfo = this.pelCache[uri];
+          this.pelLoading = false;
+          return;
+        }
+        this.pelLoading = true;
+        try {
+          let returned = await this.downloadLogData(uri);
+          if (typeof returned === 'string') {
+            try {
+              returned = JSON.parse(returned);
+            } catch {
+              // keep raw string
+            }
+          }
+          // Missing data is not an error; the modal shows an empty message
+          const isEmpty =
+            returned === undefined ||
+            returned === null ||
+            returned === '' ||
+            (typeof returned === 'object' &&
+              Object.keys(returned).length === 0);
+          let formatted = '';
+          if (!isEmpty) {
+            formatted =
+              typeof returned === 'string'
+                ? returned
+                : JSON.stringify(returned, null, 2);
+          }
+          // Don't cache an empty result, so the next open calls the API again
+          if (!isEmpty) {
+            this.pelCache[uri] = formatted;
+          }
+          // Ignore the result if the user has since opened a different log
+          if (this.pelId === id) {
+            this.pelInfo = formatted;
+          }
+        } catch {
+          if (this.pelId === id) {
+            this.pelError = true;
+          }
+        } finally {
+          if (this.pelId === id) {
+            this.pelLoading = false;
+          }
         }
       }
     },

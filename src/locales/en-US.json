@@ -5,6 +5,7 @@
             "add": "Add",
             "cancel": "Cancel",
             "clearAll": "Clear all",
+            "close": "Close",
             "confirm": "Confirm",
             "copy": "Copy",
             "delete": "Delete",
@@ -722,6 +723,9 @@
             "screenshotUnavailable": "Screenshot feature requires html2canvas. Install it to enable this option."
         },
         "additionalDataUri": "Download additional data",
+        "displayAdditionalData": "Display additional data",
+        "emptyAdditionalData": "Event log additional data is empty.",
+        "pelInfoTitle": "Event log - %{id}",
         "bmcManager": "OpenBmc Manager",
         "resolve": "Resolve",
         "resolved": "Resolved",
@@ -762,6 +766,7 @@
         "toast": {
             "errorDelete": "Error deleting %{count} log. | Error deleting %{count} logs.",
             "errorDeleteGuardRecord": "Log cannot be deleted as it is associated with a guard record. Please manually clear the guard or replace the part. | Logs with guard records were not deleted. Please manually clear the guard or replace the part.",
+            "errorDisplayAdditionalData": "Error fetching Event log additional data.",
             "errorLogStatusUpdate": "Error updating log status.",
             "errorResolveLogs": "Error resolving %{count} log. | Error resolving %{count} logs.",
             "errorResolveLogsGuardRecord": "Log cannot be resolved as it is associated with a guard record. Please manually clear the guard or replace the part. | Logs with guard records were not resolved. Please manually clear the guard or replace the part.",

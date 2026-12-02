@@ -77,7 +77,11 @@ export function useEventLogs() {
       filterByStatus: Resolved ? 'Resolved' : 'Unresolved',
       status: Resolved || false,
       additionalDataUri: AdditionalDataURI,
-      actions: [{ value: 'download' }, { value: 'delete' }],
+      actions: [
+        { value: 'download' },
+        { value: 'display' },
+        { value: 'delete' },
+      ],
     };
   };
 

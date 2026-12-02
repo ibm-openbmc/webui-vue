@@ -24,6 +24,12 @@ vi.mock('@/components/Composables/useLoadingBarComposable', () => ({
   }),
 }));
 
+// AuthenticationStore and api.js import queryClient from '@/main', which pulls
+// in the whole app and creates a circular import with the env store.
+vi.mock('@/main', () => ({
+  queryClient: { clear: vi.fn() },
+}));
+
 vi.mock('@/api/composables/useEventLogs', () => ({
   useEventLogs: vi.fn(),
 }));
@@ -359,5 +365,120 @@ describe('EventLogs.vue', () => {
     await nextTick();
     expect(wrapper.vm.openModal).toBe(true);
     expect(wrapper.vm.uris).toEqual([MOCK_LOGS[0].uri, MOCK_LOGS[1].uri]);
+  });
+
+  // ── onTableRowAction("display") ────────────────────────────────────────────
+
+  describe('display additional data', () => {
+    const row = MOCK_LOGS[0];
+
+    it('opens the modal immediately with loading state and resets pelInfo before data arrives', async () => {
+      let resolve;
+      const downloadLogData = vi.fn(() => new Promise((r) => (resolve = r)));
+      const wrapper = mountEventLogs({ downloadLogData });
+      wrapper.vm.pelInfo = 'previous data';
+      const pending = wrapper.vm.onTableRowAction('display', row);
+      await nextTick();
+      expect(wrapper.vm.pelModalOpen).toBe(true);
+      expect(wrapper.vm.pelLoading).toBe(true);
+      expect(wrapper.vm.pelId).toBe(row.id);
+      expect(wrapper.vm.pelInfo).toBe('');
+      resolve({ a: 1 });
+      await pending;
+      expect(wrapper.vm.pelLoading).toBe(false);
+      expect(wrapper.vm.pelInfo).toBe(JSON.stringify({ a: 1 }, null, 2));
+    });
+
+    it('serves a repeat click from the cache without a second request', async () => {
+      const downloadLogData = vi.fn().mockResolvedValue({ a: 1 });
+      const wrapper = mountEventLogs({ downloadLogData });
+      await wrapper.vm.onTableRowAction('display', row);
+      await wrapper.vm.onTableRowAction('display', row);
+      expect(downloadLogData).toHaveBeenCalledTimes(1);
+      expect(wrapper.vm.pelInfo).toBe(JSON.stringify({ a: 1 }, null, 2));
+    });
+
+    it('keeps the modal open and shows the error inside it when the request fails', async () => {
+      const downloadLogData = vi.fn().mockRejectedValue(new Error('500'));
+      const wrapper = mountEventLogs({ downloadLogData });
+      await wrapper.vm.onTableRowAction('display', row);
+      expect(wrapper.vm.pelModalOpen).toBe(true);
+      expect(wrapper.vm.pelLoading).toBe(false);
+      expect(wrapper.vm.pelError).toBe(true);
+    });
+
+    it.each([undefined, null, ''])(
+      'shows the empty message, not an error, for an empty response (%s)',
+      async (empty) => {
+        const downloadLogData = vi.fn().mockResolvedValue(empty);
+        const wrapper = mountEventLogs({ downloadLogData });
+        await wrapper.vm.onTableRowAction('display', row);
+        expect(wrapper.vm.pelModalOpen).toBe(true);
+        expect(wrapper.vm.pelError).toBe(false);
+        expect(wrapper.vm.pelLoading).toBe(false);
+        expect(wrapper.vm.pelInfo).toBe('');
+      },
+    );
+
+    it('does not cache an empty response, so the next open calls the API again', async () => {
+      const downloadLogData = vi
+        .fn()
+        .mockResolvedValueOnce(undefined)
+        .mockResolvedValueOnce({ a: 1 });
+      const wrapper = mountEventLogs({ downloadLogData });
+      await wrapper.vm.onTableRowAction('display', row);
+      expect(wrapper.vm.pelInfo).toBe('');
+      await wrapper.vm.onTableRowAction('display', row);
+      expect(downloadLogData).toHaveBeenCalledTimes(2);
+      expect(wrapper.vm.pelInfo).toBe(JSON.stringify({ a: 1 }, null, 2));
+    });
+
+    it('does not cache a failed request, so a retry calls the API again and clears the error', async () => {
+      const downloadLogData = vi
+        .fn()
+        .mockRejectedValueOnce(new Error('500'))
+        .mockResolvedValueOnce({ ok: true });
+      const wrapper = mountEventLogs({ downloadLogData });
+      await wrapper.vm.onTableRowAction('display', row);
+      expect(wrapper.vm.pelError).toBe(true);
+      await wrapper.vm.onTableRowAction('display', row);
+      expect(downloadLogData).toHaveBeenCalledTimes(2);
+      expect(wrapper.vm.pelError).toBe(false);
+      expect(wrapper.vm.pelInfo).toBe(JSON.stringify({ ok: true }, null, 2));
+    });
+
+    it('ignores a late failure for a previous row after another row was opened', async () => {
+      let reject;
+      const downloadLogData = vi
+        .fn()
+        .mockImplementationOnce(() => new Promise((_, rj) => (reject = rj)))
+        .mockResolvedValueOnce({ b: 2 });
+      const wrapper = mountEventLogs({ downloadLogData });
+      const first = wrapper.vm.onTableRowAction('display', MOCK_LOGS[0]);
+      await wrapper.vm.onTableRowAction('display', MOCK_LOGS[1]);
+      reject(new Error('500'));
+      await first;
+      expect(wrapper.vm.pelId).toBe(MOCK_LOGS[1].id);
+      expect(wrapper.vm.pelModalOpen).toBe(true);
+      expect(wrapper.vm.pelError).toBe(false);
+      expect(wrapper.vm.pelInfo).toBe(JSON.stringify({ b: 2 }, null, 2));
+    });
+
+    it('returns appropriate titles for table row actions via getActionTitle', () => {
+      const wrapper = mountEventLogs();
+      expect(wrapper.vm.getActionTitle({ value: 'display' })).toBe(
+        'pageEventLogs.displayAdditionalData',
+      );
+      expect(wrapper.vm.getActionTitle({ value: 'download' })).toBe(
+        'pageEventLogs.additionalDataUri',
+      );
+      expect(wrapper.vm.getActionTitle({ value: 'delete' })).toBe(
+        'global.action.delete',
+      );
+      expect(
+        wrapper.vm.getActionTitle({ value: 'custom', title: 'Custom Title' }),
+      ).toBe('Custom Title');
+      expect(wrapper.vm.getActionTitle({ value: 'unknown' })).toBe('');
+    });
   });
 });
