@@ -4,10 +4,6 @@ import { defineStore } from 'pinia';
 
 const NOTIF_SESSION_KEY = 'notifCentState';
 
-// Operations that were started more than 30 minutes ago are considered stale
-// (the tab was refreshed mid-operation and the callbacks no longer exist).
-const STALE_THRESHOLD_MS = 30 * 60 * 1000;
-
 const loadNotifState = () => {
   try {
     const raw = sessionStorage.getItem(NOTIF_SESSION_KEY);
@@ -80,6 +76,7 @@ const loadNotifState = () => {
     ];
 
     let hasInterruptedOps = false;
+    let interruptedCount = 0;
     for (const op of activeOpConfigs) {
       if (n[op.inProgressKey]) {
         const startTime = n[op.startTimeKey];
@@ -94,7 +91,7 @@ const loadNotifState = () => {
         }
 
         n.completedOperations.unshift({
-          id: Date.now() + Math.floor(Math.random() * 1000),
+          id: now + interruptedCount++,
           type: op.type,
           title,
           message,

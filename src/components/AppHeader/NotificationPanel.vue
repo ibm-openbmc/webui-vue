@@ -576,8 +576,7 @@ const formatDuration = (ms) => {
   return `${seconds}s`;
 };
 
-const isInterrupted = (operation) =>
-  operation.status === 'warning' || operation.status === 'interrupted';
+const isInterrupted = (operation) => operation.status === 'warning';
 
 const removeOperation = (operationId) => {
   globalStore.removeCompletedOperation(operationId);
