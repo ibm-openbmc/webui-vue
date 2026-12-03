@@ -87,7 +87,7 @@
               </BButton>
               <BButton
                 :variant="allDumps.length === 0 ? 'light' : 'primary'"
-                :class="{ disabled: allDumps.length === 0 }"
+                :disabled="allDumps.length === 0"
                 @click="downloadDumps(allDumps)"
               >
                 <icon-download /> {{ $t('global.action.downloadAll') }}
@@ -128,23 +128,17 @@
                 @change="
                   onChangeHeaderCheckbox(tableDumps, tableHeaderCheckbox)
                 "
-                @update:model-value="toggleAll"
               >
                 <span class="visually-hidden">checkbox-head</span>
               </BFormCheckbox>
             </template>
             <template #cell(checkbox)="row">
               <BFormCheckbox
-                :model-value="selectedDumpIds.has(row.item.id)"
+                :model-value="selectedRows.some((r) => r.id === row.item.id)"
                 aria-label="checkbox"
                 :data-test-id="`dumps-checkbox-selectRow-${row.index}`"
                 @update:model-value="
                   (checked) => {
-                    if (checked) {
-                      selectedDumpIds.add(row.item.id);
-                    } else {
-                      selectedDumpIds.delete(row.item.id);
-                    }
                     toggleSelectRowById(
                       tableDumps,
                       row.index,
@@ -256,7 +250,14 @@
 </template>
 
 <script setup>
-import { ref, computed, watch, nextTick, onBeforeMount } from 'vue';
+import {
+  ref,
+  computed,
+  watch,
+  nextTick,
+  onBeforeMount,
+  onBeforeUnmount,
+} from 'vue';
 import i18n from '@/i18n';
 import { onBeforeRouteLeave } from 'vue-router';
 import { usePaginatedData } from '@/api/composables/shared/usePaginatedData';
@@ -302,8 +303,7 @@ const global = stores.GlobalStore();
 const isBusy = computed(() => isLoading.value);
 const selectedDumpType = ref('');
 const tableDumps = ref(null);
-// Tracks selected dump ids for checkbox display
-const selectedDumpIds = ref(new Set());
+const downloadTimers = ref([]);
 const fields = ref([
   {
     key: 'checkbox',
@@ -384,16 +384,33 @@ const dumpsToDelete = ref([]);
 const isDeleteAll = ref(false);
 const count = ref(0);
 
+const clearDownloadTimers = () => {
+  if (downloadTimers.value.length) {
+    downloadTimers.value.forEach((timer) => clearTimeout(timer));
+    downloadTimers.value = [];
+    endLoader();
+  }
+};
+
+const onClearSelected = () => {
+  clearSelectedRowsOptions(tableDumps.value);
+};
+
 onBeforeRouteLeave(() => {
   hideLoader();
+  clearDownloadTimers();
   eventBus.emit('clear-selected');
 });
 
 onBeforeMount(() => {
-  eventBus.on('clear-selected', () => {
-    selectedDumpIds.value.clear();
-    clearSelectedRowsOptions(tableDumps.value);
-  });
+  eventBus.on('clear-selected', onClearSelected);
+  eventBus.on('updateDumpInfo', updateDumpInfo);
+});
+
+onBeforeUnmount(() => {
+  clearDownloadTimers();
+  eventBus.off('clear-selected', onClearSelected);
+  eventBus.off('updateDumpInfo', updateDumpInfo);
 });
 
 // Watch loading state to drive the loading bar
@@ -470,7 +487,6 @@ watch(pagination.currentPage, (newPage) => {
 const updateDumpInfo = (selectedDumpTypeVal) => {
   selectedDumpType.value = selectedDumpTypeVal.toString();
 };
-eventBus.on('updateDumpInfo', updateDumpInfo);
 const formatSize = (bytes) => {
   if (bytes >= 1000000000) {
     return `${parseFloat((bytes / 1000000000).toFixed(1))} GB`;
@@ -500,18 +516,26 @@ const onTableRowAction = (action, dump) => {
 };
 const downloadDumps = (dumps) => {
   // Stagger downloads so browsers do not block multiple simultaneous ones
-  dumps
-    .filter((dump) => dump.data)
-    .forEach((dump, index) => {
-      setTimeout(() => {
-        const link = document.createElement('a');
-        link.href = dump.data;
-        link.download = `${dump.dumpType}_${dump.id}`.replace(/ /g, '_');
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-      }, index * 1000);
-    });
+  clearDownloadTimers();
+  const validDumps = dumps.filter((dump) => dump.data);
+  if (!validDumps.length) {
+    return;
+  }
+  startLoader();
+  validDumps.forEach((dump, index) => {
+    const timer = setTimeout(() => {
+      const link = document.createElement('a');
+      link.href = dump.data;
+      link.download = `${dump.dumpType}_${dump.id}`.replace(/ /g, '_');
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      if (index === validDumps.length - 1) {
+        endLoader();
+      }
+    }, index * 1000);
+    downloadTimers.value.push(timer);
+  });
 };
 const onDeleteAll = () => {
   isDeleteAll.value = true;
@@ -523,22 +547,10 @@ const onBatchAction = (action) => {
   if (action === 'download') {
     downloadDumps(selectedRows.value);
   } else if (action === 'delete') {
-    // Every dump selected: use ClearLog instead of one DELETE per dump
-    isDeleteAll.value =
-      selectedRows.value.length > 0 &&
-      selectedRows.value.length === allDumps.value.length;
+    isDeleteAll.value = false;
     dumpsToDelete.value = [...selectedRows.value];
     count.value = dumpsToDelete.value.length;
     openModal.value = true;
-  }
-};
-const toggleAll = (checked) => {
-  if (checked) {
-    pagination.paginatedData.value.forEach((dump) => {
-      selectedDumpIds.value.add(dump.id);
-    });
-  } else {
-    selectedDumpIds.value.clear();
   }
 };
 const handleOk = () => {
@@ -546,16 +558,21 @@ const handleOk = () => {
   const request = isDeleteAll.value
     ? deleteAllDumps()
     : deleteDumps(dumpsToDelete.value);
-  request.then((messages) => {
-    messages.forEach(({ type, message }) => {
-      if (type === 'success') {
-        successToast(message);
-      } else if (type === 'error') {
-        errorToast(message);
-      }
+  request
+    .then((messages) => {
+      messages?.forEach(({ type, message }) => {
+        if (type === 'success') {
+          successToast(message);
+        } else if (type === 'error') {
+          errorToast(message);
+        }
+      });
+      eventBus.emit('clear-selected');
+    })
+    .catch(() => {
+      errorToast(i18n.global.t('pageDumps.toast.errorDeleteDump', count.value));
+      eventBus.emit('clear-selected');
     });
-    eventBus.emit('clear-selected');
-  });
 };
 const onChangeSearch = (event) => {
   searchFilterInput.value = event;

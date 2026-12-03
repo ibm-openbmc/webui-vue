@@ -157,7 +157,12 @@ export function useDumps() {
           url: '/redfish/v1/Systems/system/LogServices/Dump/Actions/LogService.ClearLog',
           count: systemDumpsRaw.value?.length ?? 0,
         },
-      ];
+      ].filter((target) => target.count > 0);
+
+      if (targets.length === 0) {
+        return [];
+      }
+
       const results = await Promise.allSettled(
         targets.map(({ url }) => api.post(url, {})),
       );
