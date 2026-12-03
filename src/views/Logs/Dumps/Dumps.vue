@@ -510,7 +510,7 @@ const downloadDumps = (dumps) => {
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
-      }, index * 500);
+      }, index * 1000);
     });
 };
 const onDeleteAll = () => {
