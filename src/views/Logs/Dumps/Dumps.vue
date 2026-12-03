@@ -78,8 +78,28 @@
                 :filters="tableFilters"
                 @filter-change="onFilterChange"
               />
+              <BButton
+                variant="link"
+                :disabled="allDumps.length === 0"
+                @click="onDeleteAll"
+              >
+                <icon-delete /> {{ $t('global.action.deleteAll') }}
+              </BButton>
+              <BButton
+                :variant="allDumps.length === 0 ? 'light' : 'primary'"
+                :disabled="allDumps.length === 0"
+                @click="downloadDumps(allDumps)"
+              >
+                <icon-download /> {{ $t('global.action.downloadAll') }}
+              </BButton>
             </BCol>
           </BRow>
+          <table-toolbar
+            :selected-items-count="selectedRows.length"
+            :actions="batchActions"
+            :table="tableDumps"
+            @batch-action="onBatchAction"
+          />
           <BTable
             id="table-dumps"
             ref="tableDumps"
@@ -98,6 +118,40 @@
               onRowSelected($event, pagination.paginatedData.value.length)
             "
           >
+            <!-- Checkbox column -->
+            <template #head(checkbox)>
+              <BFormCheckbox
+                v-model="tableHeaderCheckbox"
+                aria-label="checkbox-head"
+                data-test-id="dumps-checkbox-selectAll"
+                :indeterminate="tableHeaderCheckboxIndeterminate"
+                @change="
+                  onChangeHeaderCheckbox(tableDumps, tableHeaderCheckbox)
+                "
+              >
+                <span class="visually-hidden">checkbox-head</span>
+              </BFormCheckbox>
+            </template>
+            <template #cell(checkbox)="row">
+              <BFormCheckbox
+                :model-value="selectedRows.some((r) => r.id === row.item.id)"
+                aria-label="checkbox"
+                :data-test-id="`dumps-checkbox-selectRow-${row.index}`"
+                @update:model-value="
+                  (checked) => {
+                    toggleSelectRowById(
+                      tableDumps,
+                      row.index,
+                      checked,
+                      row.item,
+                    );
+                  }
+                "
+              >
+                <span class="visually-hidden">checkbox</span>
+              </BFormCheckbox>
+            </template>
+
             <!-- Date and Time column -->
             <template #cell(dateTime)="{ value }">
               <p class="mb-0">{{ $filters.formatDate(value) }}</p>
@@ -180,21 +234,30 @@
     </BRow>
     <BModal
       v-model="openModal"
-      :title="$t('pageDumps.modal.deleteDump')"
-      :ok-title="$t('pageDumps.modal.deleteDump')"
+      :title="$t('pageDumps.modal.deleteDump', { count: count }, count)"
+      :ok-title="$t('pageDumps.modal.deleteDump', { count: count }, count)"
       ok-variant="danger"
       :cancel-title="$t('global.action.cancel')"
       @ok="handleOk"
     >
       <p>
-        {{ $t('pageDumps.modal.deleteDumpConfirmation') }}
+        {{
+          $t('pageDumps.modal.deleteDumpConfirmation', { count: count }, count)
+        }}
       </p>
     </BModal>
   </BContainer>
 </template>
 
 <script setup>
-import { ref, computed, watch, nextTick } from 'vue';
+import {
+  ref,
+  computed,
+  watch,
+  nextTick,
+  onBeforeMount,
+  onBeforeUnmount,
+} from 'vue';
 import i18n from '@/i18n';
 import { onBeforeRouteLeave } from 'vue-router';
 import { usePaginatedData } from '@/api/composables/shared/usePaginatedData';
@@ -208,6 +271,8 @@ import Search from '@/components/Global/Search.vue';
 import TableCellCount from '@/components/Global/TableCellCount.vue';
 import TableDateFilter from '@/components/Global/TableDateFilter.vue';
 import TableRowAction from '@/components/Global/TableRowAction.vue';
+import TableToolbar from '@/components/Global/TableToolbar.vue';
+import useTableSelectableComposable from '@/components/Composables/useTableSelectableComposable';
 import useToast from '@/components/Composables/useToastComposable';
 import usePaginationComposable from '@/components/Composables/usePaginationComposable';
 import useLoadingBar from '@/components/Composables/useLoadingBarComposable';
@@ -221,14 +286,30 @@ const { itemsPerPageOptions } = usePaginationComposable();
 const { getFilteredTableData, getFilteredTableDataByDate } =
   useTableFilterComposable();
 const { successToast, errorToast } = useToast();
+const {
+  clearSelectedRowsOptions,
+  toggleSelectRowById,
+  onRowSelected,
+  onChangeHeaderCheckbox,
+  selectedRowsList: selectedRows,
+  tableHeaderCheckboxModel: tableHeaderCheckbox,
+  tableHeaderCheckboxIndeterminate,
+} = useTableSelectableComposable();
 
-const { allDumps, isLoading, deleteDumps } = useDumps();
+const { allDumps, isLoading, deleteDumps, deleteAllDumps } = useDumps();
 const resourceMemory = stores.ResourceMemoryStore();
 const global = stores.GlobalStore();
 
 const isBusy = computed(() => isLoading.value);
 const selectedDumpType = ref('');
+const tableDumps = ref(null);
+const downloadTimers = ref([]);
 const fields = ref([
+  {
+    key: 'checkbox',
+    thAttr: { scope: 'col' },
+    tdAttr: { scope: null },
+  },
   {
     key: 'id',
     label: i18n.global.t('pageDumps.table.id'),
@@ -266,6 +347,16 @@ const fields = ref([
     tdAttr: { scope: null },
   },
 ]);
+const batchActions = ref([
+  {
+    value: 'download',
+    label: i18n.global.t('global.action.download'),
+  },
+  {
+    value: 'delete',
+    label: i18n.global.t('global.action.delete'),
+  },
+]);
 const tableFilters = ref([
   {
     key: 'dumpType',
@@ -289,10 +380,37 @@ const filterEndDate = ref(null);
 const filterStartDate = ref(null);
 const searchFilterInput = ref('');
 const openModal = ref(false);
-const dumpVal = ref();
+const dumpsToDelete = ref([]);
+const isDeleteAll = ref(false);
+const count = ref(0);
+
+const clearDownloadTimers = () => {
+  if (downloadTimers.value.length) {
+    downloadTimers.value.forEach((timer) => clearTimeout(timer));
+    downloadTimers.value = [];
+    endLoader();
+  }
+};
+
+const onClearSelected = () => {
+  clearSelectedRowsOptions(tableDumps.value);
+};
 
 onBeforeRouteLeave(() => {
   hideLoader();
+  clearDownloadTimers();
+  eventBus.emit('clear-selected');
+});
+
+onBeforeMount(() => {
+  eventBus.on('clear-selected', onClearSelected);
+  eventBus.on('updateDumpInfo', updateDumpInfo);
+});
+
+onBeforeUnmount(() => {
+  clearDownloadTimers();
+  eventBus.off('clear-selected', onClearSelected);
+  eventBus.off('updateDumpInfo', updateDumpInfo);
 });
 
 // Watch loading state to drive the loading bar
@@ -369,7 +487,6 @@ watch(pagination.currentPage, (newPage) => {
 const updateDumpInfo = (selectedDumpTypeVal) => {
   selectedDumpType.value = selectedDumpTypeVal.toString();
 };
-eventBus.on('updateDumpInfo', updateDumpInfo);
 const formatSize = (bytes) => {
   if (bytes >= 1000000000) {
     return `${parseFloat((bytes / 1000000000).toFixed(1))} GB`;
@@ -391,21 +508,71 @@ const onChangeDateTimeFilter = ({ fromDate, toDate }) => {
 };
 const onTableRowAction = (action, dump) => {
   if (action === 'delete') {
+    isDeleteAll.value = false;
+    dumpsToDelete.value = [dump];
+    count.value = 1;
     openModal.value = true;
-    dumpVal.value = dump;
+  }
+};
+const downloadDumps = (dumps) => {
+  // Stagger downloads so browsers do not block multiple simultaneous ones
+  clearDownloadTimers();
+  const validDumps = dumps.filter((dump) => dump.data);
+  if (!validDumps.length) {
+    return;
+  }
+  startLoader();
+  validDumps.forEach((dump, index) => {
+    const timer = setTimeout(() => {
+      const link = document.createElement('a');
+      link.href = dump.data;
+      link.download = `${dump.dumpType}_${dump.id}`.replace(/ /g, '_');
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      if (index === validDumps.length - 1) {
+        endLoader();
+      }
+    }, index * 1000);
+    downloadTimers.value.push(timer);
+  });
+};
+const onDeleteAll = () => {
+  isDeleteAll.value = true;
+  dumpsToDelete.value = [...allDumps.value];
+  count.value = dumpsToDelete.value.length;
+  openModal.value = true;
+};
+const onBatchAction = (action) => {
+  if (action === 'download') {
+    downloadDumps(selectedRows.value);
+  } else if (action === 'delete') {
+    isDeleteAll.value = false;
+    dumpsToDelete.value = [...selectedRows.value];
+    count.value = dumpsToDelete.value.length;
+    openModal.value = true;
   }
 };
 const handleOk = () => {
   openModal.value = false;
-  deleteDumps([dumpVal.value]).then((messages) => {
-    messages.forEach(({ type, message }) => {
-      if (type === 'success') {
-        successToast(message);
-      } else if (type === 'error') {
-        errorToast(message);
-      }
+  const request = isDeleteAll.value
+    ? deleteAllDumps()
+    : deleteDumps(dumpsToDelete.value);
+  request
+    .then((messages) => {
+      messages?.forEach(({ type, message }) => {
+        if (type === 'success') {
+          successToast(message);
+        } else if (type === 'error') {
+          errorToast(message);
+        }
+      });
+      eventBus.emit('clear-selected');
+    })
+    .catch(() => {
+      errorToast(i18n.global.t('pageDumps.toast.errorDeleteDump', count.value));
+      eventBus.emit('clear-selected');
     });
-  });
 };
 const onChangeSearch = (event) => {
   searchFilterInput.value = event;
