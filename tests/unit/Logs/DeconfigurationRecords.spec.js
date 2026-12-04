@@ -1,8 +1,9 @@
 import { mount } from '@vue/test-utils';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { ref, nextTick } from 'vue';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { ref, nextTick, reactive } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
 import { VueQueryPlugin, QueryClient } from '@tanstack/vue-query';
+import { createI18n } from 'vue-i18n';
 import DeconfigurationRecords from '@/views/Logs/DeconfigurationRecords/DeconfigurationRecords.vue';
 
 // ---------------------------------------------------------------------------
@@ -26,9 +27,9 @@ vi.mock('@/api/composables/useDeconfigurationRecords', () => ({
 }));
 
 // Mock @/store to avoid real pinia store instantiation
-const mockGlobalStore = {
+const mockGlobalStore = reactive({
   serverStatusGetter: null,
-};
+});
 vi.mock('@/store', () => ({
   default: {
     GlobalStore: () => mockGlobalStore,
@@ -116,11 +117,33 @@ function mountDeconfigurationRecords(hookOverrides = {}) {
   const pinia = createPinia();
   setActivePinia(pinia);
 
+  const i18n = createI18n({
+    legacy: false,
+    locale: 'en-US',
+    messages: {
+      'en-US': {
+        global: {
+          action: {
+            clearAll: 'Clear all',
+            exportAll: 'Export all',
+            delete: 'Delete',
+          },
+          contextMenu: {
+            expandAll: 'Expand all',
+            collapseAll: 'Collapse all',
+          },
+        },
+        appPageTitle: {
+          deconfigurationRecords: 'Deconfiguration records',
+        },
+      },
+    },
+  });
+
   return mount(DeconfigurationRecords, {
     global: {
-      plugins: [pinia, [VueQueryPlugin, { queryClient }]],
+      plugins: [pinia, [VueQueryPlugin, { queryClient }], i18n],
       mocks: {
-        $t: (key) => key,
         $filters: { formatDate: () => '', formatTime: () => '' },
       },
     },
@@ -132,57 +155,71 @@ function mountDeconfigurationRecords(hookOverrides = {}) {
 // ---------------------------------------------------------------------------
 
 describe('DeconfigurationRecords.vue', () => {
+  let wrappers = [];
+
   beforeEach(() => {
     vi.clearAllMocks();
     mockGlobalStore.serverStatusGetter = null;
+    wrappers = [];
   });
+
+  afterEach(() => {
+    wrappers.forEach((w) => w.unmount());
+    wrappers = [];
+  });
+
+  function createWrapper(hookOverrides = {}) {
+    const wrapper = mountDeconfigurationRecords(hookOverrides);
+    wrappers.push(wrapper);
+    return wrapper;
+  }
 
   // ── Rendering ──────────────────────────────────────────────────────────────
 
   it('renders without errors', () => {
-    const wrapper = mountDeconfigurationRecords();
+    const wrapper = createWrapper();
     expect(wrapper.exists()).toBe(true);
   });
 
   it('renders the deconfiguration records table', () => {
-    const wrapper = mountDeconfigurationRecords();
+    const wrapper = createWrapper();
     expect(wrapper.find('#table-deconfiguration-records').exists()).toBe(true);
   });
 
   it('renders the page title', () => {
-    const wrapper = mountDeconfigurationRecords();
+    const wrapper = createWrapper();
     expect(wrapper.findComponent({ name: 'PageTitle' }).exists()).toBe(true);
   });
 
   it('renders pagination controls', () => {
-    const wrapper = mountDeconfigurationRecords();
+    const wrapper = createWrapper();
     expect(wrapper.find('.b-pagination').exists()).toBe(true);
   });
 
   it('renders the export-all button', () => {
-    const wrapper = mountDeconfigurationRecords();
-    expect(wrapper.text()).toContain('global.action.exportAll');
+    const wrapper = createWrapper();
+    expect(wrapper.text()).toContain('Export all');
   });
 
   it('renders the clear-all button', () => {
-    const wrapper = mountDeconfigurationRecords();
-    expect(wrapper.text()).toContain('global.action.clearAll');
+    const wrapper = createWrapper();
+    expect(wrapper.text()).toContain('Clear all');
   });
 
   // ── Loading state ──────────────────────────────────────────────────────────
 
   it('isBusy is true while loading', () => {
-    const wrapper = mountDeconfigurationRecords({ isLoading: ref(true) });
+    const wrapper = createWrapper({ isLoading: ref(true) });
     expect(wrapper.vm.isBusy).toBe(true);
   });
 
   it('isBusy is false when not loading', () => {
-    const wrapper = mountDeconfigurationRecords({ isLoading: ref(false) });
+    const wrapper = createWrapper({ isLoading: ref(false) });
     expect(wrapper.vm.isBusy).toBe(false);
   });
 
   it('calls startLoader when loading begins', async () => {
-    mountDeconfigurationRecords({
+    createWrapper({
       isLoading: ref(true),
       isFetching: ref(true),
     });
@@ -191,7 +228,7 @@ describe('DeconfigurationRecords.vue', () => {
   });
 
   it('calls endLoader when loading finishes', async () => {
-    mountDeconfigurationRecords({
+    createWrapper({
       isLoading: ref(false),
       isFetching: ref(false),
     });
@@ -200,7 +237,7 @@ describe('DeconfigurationRecords.vue', () => {
   });
 
   it('calls startLoader when processing begins', async () => {
-    mountDeconfigurationRecords({
+    createWrapper({
       isLoading: ref(false),
       isFetching: ref(false),
       isProcessing: ref(true),
@@ -212,7 +249,7 @@ describe('DeconfigurationRecords.vue', () => {
   // ── Pagination ────────────────────────────────────────────────────────────
 
   it('paginatedData shows records when no filters are active', async () => {
-    const wrapper = mountDeconfigurationRecords({
+    const wrapper = createWrapper({
       allRecords: ref(MOCK_RECORDS),
     });
     await nextTick();
@@ -220,7 +257,7 @@ describe('DeconfigurationRecords.vue', () => {
   });
 
   it('displays correct number of records on current page', async () => {
-    const wrapper = mountDeconfigurationRecords({
+    const wrapper = createWrapper({
       allRecords: ref(MOCK_RECORDS),
     });
     await nextTick();
@@ -229,7 +266,7 @@ describe('DeconfigurationRecords.vue', () => {
   });
 
   it('pagination respects itemPerPageRef changes', async () => {
-    const wrapper = mountDeconfigurationRecords({
+    const wrapper = createWrapper({
       allRecords: ref(MOCK_RECORDS),
     });
     await nextTick();
@@ -240,7 +277,7 @@ describe('DeconfigurationRecords.vue', () => {
   });
 
   it('currentPage resets to 1 when itemPerPageRef changes', async () => {
-    const wrapper = mountDeconfigurationRecords({
+    const wrapper = createWrapper({
       allRecords: ref(MOCK_RECORDS),
     });
     await nextTick();
@@ -252,7 +289,7 @@ describe('DeconfigurationRecords.vue', () => {
   });
 
   it('paginatedData is empty when no records are returned', async () => {
-    const wrapper = mountDeconfigurationRecords({ allRecords: ref([]) });
+    const wrapper = createWrapper({ allRecords: ref([]) });
     await nextTick();
     expect(wrapper.vm.pagination.paginatedData.value.length).toBe(0);
   });
@@ -260,7 +297,7 @@ describe('DeconfigurationRecords.vue', () => {
   // ── Filtering ──────────────────────────────────────────────────────────────
 
   it('onFilterChange applies active filters', async () => {
-    const wrapper = mountDeconfigurationRecords({
+    const wrapper = createWrapper({
       allRecords: ref(MOCK_RECORDS),
     });
     await nextTick();
@@ -274,7 +311,7 @@ describe('DeconfigurationRecords.vue', () => {
   });
 
   it('clearing activeFilters restores all records', async () => {
-    const wrapper = mountDeconfigurationRecords({
+    const wrapper = createWrapper({
       allRecords: ref(MOCK_RECORDS),
     });
     await nextTick();
@@ -290,7 +327,7 @@ describe('DeconfigurationRecords.vue', () => {
   // ── Record selection ────────────────────────────────────────────────────────
 
   it('toggleAll sets isSelected on all records', async () => {
-    const wrapper = mountDeconfigurationRecords({
+    const wrapper = createWrapper({
       allRecords: ref(MOCK_RECORDS),
     });
     await nextTick();
@@ -302,7 +339,7 @@ describe('DeconfigurationRecords.vue', () => {
   });
 
   it('toggleAll can deselect all records', async () => {
-    const wrapper = mountDeconfigurationRecords({
+    const wrapper = createWrapper({
       allRecords: ref(MOCK_RECORDS),
     });
     await nextTick();
@@ -318,14 +355,14 @@ describe('DeconfigurationRecords.vue', () => {
   // ── Delete actions ─────────────────────────────────────────────────────────
 
   it('clearAllEntries opens the modal', async () => {
-    const wrapper = mountDeconfigurationRecords();
+    const wrapper = createWrapper();
     wrapper.vm.clearAllEntries();
     await nextTick();
     expect(wrapper.vm.openModal).toBe(true);
   });
 
   it('onTableRowAction("delete") opens modal for single record', async () => {
-    const wrapper = mountDeconfigurationRecords();
+    const wrapper = createWrapper();
     await nextTick();
     wrapper.vm.onTableRowAction('delete', MOCK_RECORDS[0].uri);
     await nextTick();
@@ -335,7 +372,7 @@ describe('DeconfigurationRecords.vue', () => {
   });
 
   it('onBatchAction("delete") sets count to selected rows length', async () => {
-    const wrapper = mountDeconfigurationRecords({
+    const wrapper = createWrapper({
       allRecords: ref(MOCK_RECORDS),
     });
     await nextTick();
@@ -348,7 +385,7 @@ describe('DeconfigurationRecords.vue', () => {
 
   it('handleOk2 calls deleteRecords with provided uris', async () => {
     const deleteRecords = vi.fn().mockResolvedValue('deleted');
-    const wrapper = mountDeconfigurationRecords({
+    const wrapper = createWrapper({
       allRecords: ref(MOCK_RECORDS),
       deleteRecords,
     });
@@ -362,7 +399,7 @@ describe('DeconfigurationRecords.vue', () => {
   it('handleOk calls clearAllRecordsApi and refetchRecords', async () => {
     const clearAllRecords = vi.fn().mockResolvedValue(undefined);
     const refetchRecords = vi.fn().mockResolvedValue(undefined);
-    const wrapper = mountDeconfigurationRecords({
+    const wrapper = createWrapper({
       allRecords: ref(MOCK_RECORDS),
       clearAllRecords,
       refetchRecords,
@@ -376,13 +413,13 @@ describe('DeconfigurationRecords.vue', () => {
   // ── Export functionality ───────────────────────────────────────────────────
 
   it('exportFileNameByDate generates correct file name format', () => {
-    const wrapper = mountDeconfigurationRecords();
+    const wrapper = createWrapper();
     const fileName = wrapper.vm.exportFileNameByDate();
     expect(fileName).toContain('all_deconfig_records_');
   });
 
   it('batchExportData returns selected rows without actions property', async () => {
-    const wrapper = mountDeconfigurationRecords({
+    const wrapper = createWrapper({
       allRecords: ref(MOCK_RECORDS),
     });
     await nextTick();
@@ -394,7 +431,7 @@ describe('DeconfigurationRecords.vue', () => {
   });
 
   it('allEntries returns deconfigRecordsData', async () => {
-    const wrapper = mountDeconfigurationRecords({
+    const wrapper = createWrapper({
       allRecords: ref(MOCK_RECORDS),
     });
     await nextTick();
@@ -407,7 +444,7 @@ describe('DeconfigurationRecords.vue', () => {
     const downloadLog = vi
       .fn()
       .mockResolvedValue(['success', { title: 'Download started' }]);
-    const wrapper = mountDeconfigurationRecords({
+    const wrapper = createWrapper({
       allRecords: ref(MOCK_RECORDS),
       downloadLog,
     });
@@ -422,20 +459,20 @@ describe('DeconfigurationRecords.vue', () => {
 
   it('isServerOff returns false when serverStatus is not "off"', () => {
     mockGlobalStore.serverStatusGetter = 'on';
-    const wrapper = mountDeconfigurationRecords();
+    const wrapper = createWrapper();
     expect(wrapper.vm.isServerOff()).toBe(false);
   });
 
   it('isServerOff returns true when serverStatus is "off"', () => {
     mockGlobalStore.serverStatusGetter = 'off';
-    const wrapper = mountDeconfigurationRecords();
+    const wrapper = createWrapper();
     expect(wrapper.vm.isServerOff()).toBe(true);
   });
 
   // ── Event bus integration ──────────────────────────────────────────────────
 
   it('clears isSelected when clear-selected event is emitted', async () => {
-    const wrapper = mountDeconfigurationRecords({
+    const wrapper = createWrapper({
       allRecords: ref(MOCK_RECORDS),
     });
     await nextTick();
@@ -450,7 +487,7 @@ describe('DeconfigurationRecords.vue', () => {
   // ── Table structure ────────────────────────────────────────────────────────
 
   it('table has correct fields defined', () => {
-    const wrapper = mountDeconfigurationRecords();
+    const wrapper = createWrapper();
     const expectedFields = [
       'expandRow',
       'checkbox',
@@ -467,7 +504,7 @@ describe('DeconfigurationRecords.vue', () => {
   });
 
   it('table has correct filter options', () => {
-    const wrapper = mountDeconfigurationRecords();
+    const wrapper = createWrapper();
     expect(wrapper.vm.tableFilters.length).toBe(1);
     expect(wrapper.vm.tableFilters[0].key).toBe('filterByStatus');
   });
@@ -475,7 +512,7 @@ describe('DeconfigurationRecords.vue', () => {
   // ── Record items computed ──────────────────────────────────────────────────
 
   it('recordItems returns allRecords data', async () => {
-    const wrapper = mountDeconfigurationRecords({
+    const wrapper = createWrapper({
       allRecords: ref(MOCK_RECORDS),
     });
     await nextTick();

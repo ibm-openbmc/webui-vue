@@ -179,6 +179,7 @@ import useSearchFilterComposable from '../../../components/Composables/useSearch
 import useTableRowExpandComposable from '../../../components/Composables/useTableRowExpandComposable';
 import stores from '../../../store';
 import eventBus from '@/eventBus';
+import { useExpandableRows } from '@/components/ContextMenu';
 import useToast from '@/components/Composables/useToastComposable';
 import { useI18n } from 'vue-i18n';
 import useDataFormatterGlobal from '../../../components/Composables/useDataFormatterGlobal';
@@ -193,6 +194,7 @@ const { t } = useI18n();
 const { dataFormatter, statusIconValue } = useDataFormatterGlobal();
 
 const { fans, isLoading: fansLoading, updateIdentifyLed } = useFans();
+useExpandableRows(fans);
 const globalStore = stores.GlobalStore();
 
 const props = defineProps({

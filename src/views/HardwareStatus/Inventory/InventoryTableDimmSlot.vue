@@ -180,6 +180,7 @@ import useTableRowExpandComposable from '../../../components/Composables/useTabl
 import useDataFormatterGlobal from '../../../components/Composables/useDataFormatterGlobal';
 import { useI18n } from 'vue-i18n';
 import eventBus from '@/eventBus';
+import { useExpandableRows } from '@/components/ContextMenu';
 import useToast from '@/components/Composables/useToastComposable';
 import { ref, reactive, computed, onBeforeMount, watch, nextTick } from 'vue';
 import { useDimms } from '@/api/composables/useDimms';
@@ -192,6 +193,7 @@ const { dataFormatter, statusIconValue } = useDataFormatterGlobal();
 const { successToast, errorToast } = useToast();
 
 const { dimms, isLoading: dimmsLoading, updateIdentifyLed } = useDimms();
+useExpandableRows(dimms);
 
 const isBusy = ref(false);
 const searchTotalFilteredRows = ref(0);

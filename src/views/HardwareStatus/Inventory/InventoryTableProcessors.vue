@@ -179,6 +179,7 @@ import Search from '@/components/Global/Search.vue';
 import { computed, onBeforeMount, reactive, ref, watch, nextTick } from 'vue';
 import useToast from '@/components/Composables/useToastComposable';
 import eventBus from '@/eventBus';
+import { useExpandableRows } from '@/components/ContextMenu';
 import { useI18n } from 'vue-i18n';
 import useTableRowExpandComposable from '../../../components/Composables/useTableRowExpandComposable';
 import useSearchFilterComposable from '../../../components/Composables/useSearchFilterComposable';
@@ -197,6 +198,7 @@ const {
   isLoading: processorsLoading,
   updateIdentifyLed,
 } = useProcessors();
+useExpandableRows(processors);
 
 const isBusy = ref(false);
 const searchTotalFilteredRows = ref(0);

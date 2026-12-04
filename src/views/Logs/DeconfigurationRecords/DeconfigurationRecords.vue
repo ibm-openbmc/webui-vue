@@ -331,6 +331,10 @@ import stores from '@/store';
 import { onBeforeRouteLeave } from 'vue-router';
 import eventBus from '@/eventBus';
 import { useDeconfigurationRecords } from '@/api/composables/useDeconfigurationRecords';
+import {
+  useExpandAllContextMenu,
+  useExpandableRows,
+} from '@/components/ContextMenu';
 import { usePageLoadingBar } from '@/components/Composables/usePageLoadingBar';
 
 // Composables
@@ -362,7 +366,15 @@ const {
   refetchRecords,
 } = useDeconfigurationRecords();
 
-const { startLoader, endLoader } = usePageLoadingBar(isFetching, isError);
+// Context menu: Expand all / Collapse all (all rows of the table)
+useExpandAllContextMenu();
+useExpandableRows(deconfigRecordsData);
+
+const { startLoader, endLoader } = usePageLoadingBar(
+  isFetching,
+  isError,
+  isProcessing,
+);
 
 const global = stores.GlobalStore();
 

@@ -1,6 +1,6 @@
 import { mount, flushPromises } from '@vue/test-utils';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { ref, nextTick } from 'vue';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { ref, reactive, nextTick } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
 import { VueQueryPlugin, QueryClient } from '@tanstack/vue-query';
 import { createI18n } from 'vue-i18n';
@@ -21,11 +21,12 @@ vi.mock('@/components/Composables/useLoadingBarComposable', () => ({
 }));
 
 // Mock store modules to avoid real pinia store actions
-const mockGlobalStore = {
+// Reactive so watchers on isInPhypStandby react to changes made in tests
+const mockGlobalStore = reactive({
   getBootProgress: vi.fn().mockResolvedValue(undefined),
   isInPhypStandby: true,
   isServiceUser: true,
-};
+});
 
 const mockPcieTopologyStore = {
   entriesGetter: [
@@ -69,6 +70,17 @@ vi.mock('@/api/composables/usePcieTopology', () => ({
   }),
 }));
 
+const mockToasts = vi.hoisted(() => ({
+  successToast: vi.fn(),
+  errorToast: vi.fn(),
+  infoToast: vi.fn(),
+  warningToast: vi.fn(),
+}));
+
+vi.mock('@/components/Composables/useToastComposable', () => ({
+  default: () => mockToasts,
+}));
+
 // ---------------------------------------------------------------------------
 // Mount helper
 // ---------------------------------------------------------------------------
@@ -86,12 +98,19 @@ function mountPcieTopology() {
     locale: 'en-US',
     messages: {
       'en-US': {
+        global: {
+          contextMenu: {
+            expandAll: 'Expand all',
+            collapseAll: 'Collapse all',
+          },
+        },
         pagePcieTopology: {
           id: 'ID',
           parentId: 'Parent ID',
           linkStatus: 'Link Status',
           localPortLocation: 'Local Port Location',
           remotePortLocation: 'Remote Port Location',
+          savePcieTopology: 'Save PCIe topology',
         },
       },
     },
@@ -127,44 +146,60 @@ function mountPcieTopology() {
 // ---------------------------------------------------------------------------
 
 describe('PcieTopology.vue', () => {
-  beforeEach(() => vi.clearAllMocks());
+  let wrappers = [];
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    wrappers = [];
+  });
+
+  afterEach(() => {
+    wrappers.forEach((w) => w.unmount());
+    wrappers = [];
+  });
+
+  function createWrapper() {
+    const wrapper = mountPcieTopology();
+    wrappers.push(wrapper);
+    return wrapper;
+  }
 
   it('renders without errors', () => {
-    const wrapper = mountPcieTopology();
+    const wrapper = createWrapper();
     expect(wrapper.exists()).toBe(true);
   });
 
   it('renders page title', () => {
-    const wrapper = mountPcieTopology();
+    const wrapper = createWrapper();
     expect(wrapper.findComponent({ name: 'PageTitle' }).exists()).toBe(true);
   });
 
   it('renders search input component', () => {
-    const wrapper = mountPcieTopology();
+    const wrapper = createWrapper();
     expect(wrapper.findComponent({ name: 'Search' }).exists()).toBe(true);
   });
 
   it('renders the PCIe topology table', () => {
-    const wrapper = mountPcieTopology();
+    const wrapper = createWrapper();
     expect(wrapper.find('#table-pcie-topology').exists()).toBe(true);
   });
 
   it('populates filteredEntries from the store', async () => {
-    const wrapper = mountPcieTopology();
+    const wrapper = createWrapper();
     await nextTick();
     expect(wrapper.vm.filteredEntries).toHaveLength(1);
     expect(wrapper.vm.filteredEntries[0].id).toBe('link-1');
   });
 
   it('client-side pagination is initialized', async () => {
-    const wrapper = mountPcieTopology();
+    const wrapper = createWrapper();
     await nextTick();
     expect(wrapper.vm.pagination).toBeDefined();
     expect(wrapper.vm.pagination.paginatedData.value).toHaveLength(1);
   });
 
   it('triggers startLoader on mount if in phyp standby', async () => {
-    mountPcieTopology();
+    createWrapper();
     await flushPromises();
     expect(startLoaderMock).toHaveBeenCalled();
   });

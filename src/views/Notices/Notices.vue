@@ -10,8 +10,12 @@ import { onMounted } from 'vue';
 import useLoadingBar from '@/components/Composables/useLoadingBarComposable';
 import NoticesText from '@/views/Notices/NoticesText.vue';
 import PageTitle from '@/components/Global/PageTitle.vue';
+import { useContextMenu } from '@/components/ContextMenu';
 
 const { hideLoader } = useLoadingBar();
+
+// Context menu: no full page screenshot on this page
+useContextMenu({ hide: ['screenshot'] });
 
 onMounted(() => {
   hideLoader();

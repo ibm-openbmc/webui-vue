@@ -172,6 +172,7 @@ import { useI18n } from 'vue-i18n';
 import { reactive, ref, computed, watch, onBeforeMount, nextTick } from 'vue';
 import stores from '../../../store';
 import eventBus from '@/eventBus';
+import { useExpandableRows } from '@/components/ContextMenu';
 import useToast from '@/components/Composables/useToastComposable';
 import { useFabricAdapters } from '@/api/composables/useFabricAdapters';
 
@@ -188,6 +189,7 @@ const {
   isLoading: faLoading,
   updateIdentifyLed,
 } = useFabricAdapters();
+useExpandableRows(fabricAdapters);
 const { expandRowLabel } = useTableRowExpandComposable();
 
 const props = defineProps({
