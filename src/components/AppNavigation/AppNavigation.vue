@@ -325,9 +325,9 @@ svg {
 .nav-footer {
   flex-shrink: 0;
   display: flex;
-  justify-content: flex-end;
+  justify-content: flex-start;
   align-items: center;
-  padding: math.div($spacer, 4) math.div($spacer, 1.5);
+  padding: math.div($spacer, 4) $spacer;
   border-top: 1px solid shift-color($light, 8%);
 }
 
@@ -339,29 +339,21 @@ svg {
 .context-menu-checkbox {
   margin-bottom: 0;
   min-height: auto;
-  font-size: 0.3625rem;
-  opacity: 0.65;
-  transition: opacity 150ms ease-in-out;
 
-  &:hover {
-    opacity: 1;
-  }
-
+  // Match the typography of the nav items above (.nav-link / .btn-link).
+  // The global `label` rule would otherwise apply 14px / 400.
   :deep(.form-check-label) {
-    font-size: 0.1625rem !important;
-    line-height: 1.2;
-    color: $gray-600 !important;
+    font-family: inherit;
+    font-size: $font-size-base;
+    font-weight: $headings-font-weight;
+    line-height: $line-height-base;
+    color: $secondary;
     user-select: none;
     cursor: pointer;
-    padding-left: 0.15rem;
   }
 
   :deep(.form-check-input) {
     cursor: pointer;
-    width: 0.65rem;
-    height: 0.65rem;
-    margin-top: 0.1rem;
-    border-radius: 2px;
   }
 }
 .nav-overlay {
