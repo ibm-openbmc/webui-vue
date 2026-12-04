@@ -382,7 +382,7 @@ export const GlobalStore = defineStore('global', {
         )
         .catch((error) => {
           console.log(error);
-          return Promise.reject();
+          return Promise.reject(error);
         });
     },
     async getBootProgress() {

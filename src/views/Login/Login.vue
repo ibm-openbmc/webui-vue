@@ -278,13 +278,20 @@ const submitLogin = async () => {
       return;
     }
 
+    globalStore.getCurrentUser(userInfo.username);
     await globalStore
       .getSystemInfo()
       .then(() => {
-        globalStore.getCurrentUser(userInfo.username);
         router.push('/');
       })
-      .catch(() => {
+      .catch((error) => {
+        const status = error?.response?.status;
+        if (status >= 500 && status < 600) {
+          globalStore.getCurrentUser(userInfo.username);
+          router.push('/');
+          return;
+        }
+        // 4xx (or no response): treat as unauthorized and log out.
         Promise.all([
           authenticationStore.unauthlogin(),
           authenticationStore.logout(),
