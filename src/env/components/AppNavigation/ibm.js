@@ -8,11 +8,13 @@ import IconDataBase from '@carbon/icons-vue/es/data--base--alt/16';
 import IconDocument from '@carbon/icons-vue/es/document/16';
 import i18n from '@/i18n';
 import stores from '@/store';
+import { useBmcRole } from '@/api/composables/useSystemInfo';
 
 import { ref, computed, onMounted } from 'vue';
 
 const AppNavigationData = () => {
   const globalStore = stores.GlobalStore();
+  const { isPassiveBmc } = useBmcRole();
   const isReady = ref(false);
 
   const roleId = computed(() => globalStore.currentUserGetter?.RoleId);
@@ -137,6 +139,7 @@ const AppNavigationData = () => {
           label: i18n.global.t('appNavigation.pcieTopology'),
           route: '/hardware-status/pcie-topology',
           restrictTo: [],
+          hideOnPassiveBmc: true,
         },
         {
           id: 'concurrent-maintenance',
@@ -286,6 +289,7 @@ const AppNavigationData = () => {
         return section;
       }
       const filteredChildren = section.children.filter((page) => {
+        if (page.hideOnPassiveBmc && isPassiveBmc.value) return false;
         if (!page.restrictTo || page.restrictTo.length === 0) return true;
         return page.restrictTo.some(
           (requiredRole) =>
