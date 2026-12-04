@@ -109,7 +109,9 @@ describe('AppNavigation.vue', () => {
   });
 
   it('renders custom context menu switch and updates store on change', async () => {
-    const switchEl = wrapper.find('[data-test-id="nav-switch-custom-context-menu"]');
+    const switchEl = wrapper.find(
+      '[data-test-id="nav-switch-custom-context-menu"]',
+    );
     expect(switchEl.exists()).toBe(true);
 
     const setSpy = vi.spyOn(globalStore, 'setCustomContextMenu');
