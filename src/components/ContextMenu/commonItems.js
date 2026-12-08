@@ -13,14 +13,10 @@ export const getCommonItems = () => [
     disabled: !window.history || window.history.length <= 1,
   },
   { key: 'reload', label: t('global.contextMenu.reload') },
-  {
-    key: 'savePageAs',
-    label: t('global.contextMenu.savePageAs'),
-    disabled: true,
-  },
 ];
 
-// Shared actions. `screenshot` is handled by the host (it owns the modal).
+// Shared actions. `screenshot` is handled by the host (it owns the preview
+// modal).
 export const commonActions = {
   selectAll: () => {
     const target = document.getElementById('app') || document.body;
@@ -28,7 +24,4 @@ export const commonActions = {
   },
   back: () => window.history.back(),
   reload: () => window.location.reload(),
-  // Triggers the browser's native Save / Print dialog -
-  // the only cross-browser way to let users save a page.
-  savePageAs: () => window.print(),
 };

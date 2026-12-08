@@ -186,6 +186,7 @@ import { ref, reactive, computed, watch, onBeforeMount, nextTick } from 'vue';
 import { useI18n } from 'vue-i18n';
 import stores from '../../../store';
 import eventBus from '@/eventBus';
+import { useExpandableRows } from '@/components/ContextMenu';
 import useToast from '@/components/Composables/useToastComposable';
 import { BFormCheckbox } from 'bootstrap-vue-next';
 import { usePowerSupplies } from '@/api/composables/usePowerSupplies';
@@ -203,6 +204,7 @@ const {
   isLoading: psLoading,
   updateIdentifyLed,
 } = usePowerSupplies();
+useExpandableRows(powerSupplies);
 const globalStore = stores.GlobalStore();
 
 const props = defineProps({

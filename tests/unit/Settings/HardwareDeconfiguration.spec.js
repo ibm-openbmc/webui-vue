@@ -1,5 +1,5 @@
 import { mount } from '@vue/test-utils';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { ref, nextTick } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
 import { VueQueryPlugin, QueryClient } from '@tanstack/vue-query';
@@ -39,6 +39,13 @@ vi.mock('vue-router', async () => {
 
 vi.mock('@/api/composables/useHardwareDeconfiguration', () => ({
   useHardwareDeconfiguration: vi.fn(),
+}));
+
+// Avoid loading the real store chain (src/main.js / env stores)
+vi.mock('@/store', () => ({
+  default: {
+    GlobalStore: () => ({ serverStatusGetter: 'off' }),
+  },
 }));
 
 import { useHardwareDeconfiguration } from '@/api/composables/useHardwareDeconfiguration';
@@ -124,6 +131,10 @@ function createTestI18n() {
   });
 }
 
+// Container wrappers are unmounted after each test so their context menu
+// registrations (global registry) do not leak into other tests
+const containerWrappers = [];
+
 function mountHardwareDeconfiguration(hookOverrides = {}) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -136,7 +147,7 @@ function mountHardwareDeconfiguration(hookOverrides = {}) {
 
   const i18n = createTestI18n();
 
-  return mount(HardwareDeconfiguration, {
+  const wrapper = mount(HardwareDeconfiguration, {
     global: {
       plugins: [pinia, [VueQueryPlugin, { queryClient }], i18n],
       mocks: {
@@ -157,6 +168,8 @@ function mountHardwareDeconfiguration(hookOverrides = {}) {
       },
     },
   });
+  containerWrappers.push(wrapper);
+  return wrapper;
 }
 
 function mountMemoryDimms(hookOverrides = {}) {
@@ -237,7 +250,19 @@ function mountProcessorCores(hookOverrides = {}) {
 // ---------------------------------------------------------------------------
 
 describe('HardwareDeconfiguration', () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  afterEach(() => {
+    containerWrappers.splice(0).forEach((w) => {
+      try {
+        w.unmount();
+      } catch {
+        // already unmounted by the test
+      }
+    });
+  });
 
   describe('HardwareDeconfiguration.vue (Container)', () => {
     it('renders without errors', () => {

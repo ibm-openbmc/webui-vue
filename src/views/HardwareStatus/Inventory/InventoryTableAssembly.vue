@@ -175,6 +175,7 @@ import useToast from '@/components/Composables/useToastComposable';
 import useSearchFilterComposable from '../../../components/Composables/useSearchFilterComposable';
 import stores from '../../../store';
 import eventBus from '@/eventBus';
+import { useExpandableRows } from '@/components/ContextMenu';
 import { useAssembly } from '@/api/composables/useAssembly';
 
 const props = defineProps({
@@ -259,6 +260,7 @@ onBeforeMount(() => {
 });
 
 const items = computed(() => assemblies.value ?? []);
+useExpandableRows(items);
 
 const filteredRows = computed(() => {
   return searchFilterInput.value

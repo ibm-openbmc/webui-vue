@@ -1,5 +1,10 @@
 import ContextMenuHost from './ContextMenuHost.vue';
 import useContextMenu from './useContextMenu';
+import {
+  useExpandAllContextMenu,
+  useExpandableRows,
+  useExpandAllState,
+} from './useExpandAllRows';
 
 // Public entry point of the central context menu module.
 //
@@ -12,7 +17,8 @@ import useContextMenu from './useContextMenu';
 //   });
 // Page items are appended after the common items (separated by a divider)
 // and are removed when the page unmounts. An item whose key matches a common
-// item (selectAll, screenshot, back, reload, savePageAs) replaces it.
+// item (selectAll, screenshot, back, reload) replaces it.
+// To remove a common item on a page: useContextMenu({ hide: ['screenshot'] }).
 //
 // Native menu instead of the custom one for a page: set the flag on the route
 //   { path: '...', name: '...', component: ..., meta: { customContextMenu: false } }
@@ -21,6 +27,17 @@ import useContextMenu from './useContextMenu';
 // file(s) in use (src/env/router/ibm.js, intel.js), not only src/router/routes.js.
 // (The left navigation always uses the native menu; the header keeps its own.)
 //
+// Expand all / Collapse all on a page with expandable table rows. It always
+// applies to every table on the page. See ./useExpandAllRows.js:
+//   page:          useExpandAllContextMenu();   (once, in the page's setup)
+//   each table:    useExpandableRows(rows);     (rows = ALL the table's rows)
+//
 // Common items:  ./commonItems.js     Header menu: ./headerItems.js
 
-export { ContextMenuHost, useContextMenu };
+export {
+  ContextMenuHost,
+  useContextMenu,
+  useExpandAllContextMenu,
+  useExpandableRows,
+  useExpandAllState,
+};

@@ -4,7 +4,6 @@ import { ref, nextTick } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
 import { VueQueryPlugin, QueryClient } from '@tanstack/vue-query';
 import { createI18n } from 'vue-i18n';
-import Inventory from '@/views/HardwareStatus/Inventory/Inventory.vue';
 
 // ---------------------------------------------------------------------------
 // Module mocks
@@ -22,15 +21,104 @@ vi.mock('@/components/Composables/useLoadingBarComposable', () => ({
 
 vi.mock('@/components/Composables/useJumpLinkComposable', () => ({
   default: () => ({
+    setFocus: vi.fn(),
     scrollToOffsetInventory: vi.fn(),
   }),
+}));
+
+const { mockGlobalStore, mockAuthStore } = vi.hoisted(() => ({
+  mockGlobalStore: {
+    serverStatus: 'on',
+  },
+  mockAuthStore: {
+    isLoggedIn: false,
+  },
+}));
+
+vi.mock('@/store', () => ({
+  default: {
+    GlobalStore: () => mockGlobalStore,
+    AuthenticationStore: () => mockAuthStore,
+  },
 }));
 
 vi.mock('@/api/composables/useInventory', () => ({
   useInventory: vi.fn(),
 }));
 
+// Mock child table components to avoid deep transforms
+vi.mock('@/views/HardwareStatus/Inventory/InventoryTableSystem.vue', () => ({
+  default: { name: 'TableSystem', template: '<div class="table-system" />' },
+}));
+vi.mock(
+  '@/views/HardwareStatus/Inventory/InventoryTablePowerSupplies.vue',
+  () => ({
+    default: {
+      name: 'TablePowerSupplies',
+      template: '<div class="table-power-supplies" />',
+    },
+  }),
+);
+vi.mock('@/views/HardwareStatus/Inventory/InventoryTableDimmSlot.vue', () => ({
+  default: {
+    name: 'TableDimmSlot',
+    template: '<div class="table-dimm-slot" />',
+  },
+}));
+vi.mock('@/views/HardwareStatus/Inventory/InventoryTableFans.vue', () => ({
+  default: { name: 'TableFans', template: '<div class="table-fans" />' },
+}));
+vi.mock(
+  '@/views/HardwareStatus/Inventory/InventoryTableBmcManager.vue',
+  () => ({
+    default: {
+      name: 'TableBmcManager',
+      template: '<div class="table-bmc-manager" />',
+    },
+  }),
+);
+vi.mock('@/views/HardwareStatus/Inventory/InventoryTableChassis.vue', () => ({
+  default: { name: 'TableChassis', template: '<div class="table-chassis" />' },
+}));
+vi.mock(
+  '@/views/HardwareStatus/Inventory/InventoryTableProcessors.vue',
+  () => ({
+    default: {
+      name: 'TableProcessors',
+      template: '<div class="table-processors" />',
+    },
+  }),
+);
+vi.mock('@/views/HardwareStatus/Inventory/InventoryTableAssembly.vue', () => ({
+  default: {
+    name: 'TableAssembly',
+    template: '<div class="table-assembly" />',
+  },
+}));
+vi.mock('@/views/HardwareStatus/Inventory/InventoryFabricAdapters.vue', () => ({
+  default: {
+    name: 'TableFabricAdapters',
+    template: '<div class="table-fabric-adapters" />',
+  },
+}));
+vi.mock('@/views/HardwareStatus/Inventory/InventoryTablePcieSlots.vue', () => ({
+  default: {
+    name: 'TablePcieSlots',
+    template: '<div class="table-pcie-slots" />',
+  },
+}));
+vi.mock(
+  '@/views/HardwareStatus/Inventory/InventoryServiceIndicator.vue',
+  () => ({
+    default: {
+      name: 'ServiceIndicator',
+      template: '<div class="service-indicator" />',
+    },
+  }),
+);
+
 import { useInventory } from '@/api/composables/useInventory';
+import Inventory from '@/views/HardwareStatus/Inventory/Inventory.vue';
 
 // ---------------------------------------------------------------------------
 // Fixtures
@@ -96,18 +184,7 @@ function mountInventory(hookOverrides = {}) {
       },
       stubs: {
         PageTitle: true,
-        ServiceIndicator: true,
         PageSection: true,
-        TableChassis: true,
-        TableSystem: true,
-        TableBmcManager: true,
-        TableDimmSlot: true,
-        TableFans: true,
-        TablePowerSupplies: true,
-        TableProcessors: true,
-        TableAssembly: true,
-        TablePcieSlots: true,
-        TableFabricAdapters: true,
         Alert: true,
         BCard: { template: '<div><slot /></div>' },
         BTabs: { template: '<div><slot /></div>' },
@@ -142,19 +219,16 @@ describe('Inventory.vue', () => {
 
   it('renders the service indicator', () => {
     const wrapper = mountInventory();
-    expect(wrapper.findComponent({ name: 'ServiceIndicator' }).exists()).toBe(
-      true,
-    );
+    expect(wrapper.find('.service-indicator').exists()).toBe(true);
   });
 
   it('renders the chassis table', () => {
     const wrapper = mountInventory();
-    expect(wrapper.findComponent({ name: 'TableChassis' }).exists()).toBe(true);
+    expect(wrapper.find('.table-chassis').exists()).toBe(true);
   });
 
   it('renders the tabs container', () => {
     const wrapper = mountInventory();
-    // BTabs is stubbed, so check if the stub is rendered
     expect(wrapper.text()).toBeDefined();
   });
 
@@ -213,12 +287,23 @@ describe('Inventory.vue', () => {
     expect(Array.isArray(wrapper.vm.quicklinkMexColumns)).toBe(true);
   });
 
+  // ── Context Menu Navigation ──────────────────────────────────────────────────
+
+  it('provides activeLinks for context menu navigation matching the active tab', async () => {
+    const wrapper = mountInventory({ chassis: ref(MOCK_CHASSIS) });
+    await nextTick();
+    expect(wrapper.vm.activeLinks).toHaveLength(9);
+
+    wrapper.vm.currentTab = 1;
+    await nextTick();
+    expect(wrapper.vm.activeLinks).toHaveLength(5);
+  });
+
   // ── Server power state ──────────────────────────────────────────────────────
 
   it('isPoweredOff is false when serverStatus is not "off"', async () => {
     const wrapper = mountInventory();
     await nextTick();
-    // With fresh Pinia, serverStatus from GlobalStore defaults to 'unreachable'
     expect(wrapper.vm.isPoweredOff).toBe(false);
   });
 
@@ -252,7 +337,6 @@ describe('Inventory.vue', () => {
     await nextTick();
     wrapper.vm.currentTab = 0;
     await nextTick();
-    // Component shows/hides based on currentTab value
     expect(wrapper.vm.currentTab).toBe(0);
   });
 
@@ -269,7 +353,6 @@ describe('Inventory.vue', () => {
   it('getAllInfo is called on mount', async () => {
     const wrapper = mountInventory();
     await nextTick();
-    // getAllInfo is called in onBeforeMount
     expect(startLoaderMock).toHaveBeenCalled();
   });
 });
