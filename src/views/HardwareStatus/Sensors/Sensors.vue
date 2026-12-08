@@ -354,11 +354,12 @@ const filteredSensorsData = computed(() => {
 
   if (searchFilterInput.value) {
     const search = searchFilterInput.value.toLowerCase();
-    const allowedKeys = fields.value.map((item) => item.key);
     data = data.filter((item) => {
-      const searchableFields = allowedKeys
-        .filter((key) => key in item)
-        .map((key) => item[key]);
+      const searchableFields = [
+        item.name,
+        item.status,
+        `${dataFormatter(item.currentValue)} ${item.units ?? ''}`,
+      ];
       return searchableFields.some((field) =>
         String(field || '')
           .toLowerCase()

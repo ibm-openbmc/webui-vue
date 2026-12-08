@@ -283,11 +283,9 @@ const filteredSessionsData = computed(() => {
   if (!searchFilterInput.value) return allConnections.value;
 
   const search = searchFilterInput.value.toLowerCase();
-  const allowedKeys = fields.value.map((item) => item.key);
   return allConnections.value.filter((item) => {
-    const searchableFields = allowedKeys
-      .filter((key) => key in item)
-      .map((key) => item[key]);
+    // Only the text columns are searchable (not checkbox/actions)
+    const searchableFields = [item.clientID, item.username, item.ipAddress];
     return searchableFields.some((field) =>
       String(field || '')
         .toLowerCase()

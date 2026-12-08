@@ -34,6 +34,7 @@
       :fields="fields"
       :sort-desc="false"
       :filter="searchFilterInput"
+      :filterable="searchableKeys"
       class="no-scroll-sticky"
       @filtered="onFiltered"
     >
@@ -124,6 +125,9 @@ const props = defineProps({
 });
 
 const searchTotalFilteredRows = ref(0);
+// Only the values displayed in the table or its expanded row are searchable
+const searchableKeys = ['type', 'locationNumber'];
+
 const isBusy = ref(false);
 const slotListLength = ref(0);
 

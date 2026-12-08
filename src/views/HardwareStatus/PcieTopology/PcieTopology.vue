@@ -34,7 +34,7 @@
         <div class="ml-sm-10 mb-4 ms-4">
           <table-cell-count
             :filtered-items-count="filteredRows"
-            :total-number-of-cells="filteredEntries.length"
+            :total-number-of-cells="pcieEntries.length"
           ></table-cell-count>
         </div>
       </b-col>
@@ -70,9 +70,7 @@
           sticky-header="75vh"
           sort-by="id"
           :fields="fields"
-          :filter="searchFilterInput"
           :items="pagination.paginatedData.value"
-          @filtered="onFiltered"
         >
           <template #cell(localPortLocation)="{ item }">
             <template v-if="item.localPortLocation.length > 0">
@@ -429,14 +427,23 @@ const batchActions = reactive([
     label: i18n.global.t('global.action.delete'),
   },
 ]);
-const searchTotalFilteredRows = ref(0);
-const expandColumn = ref([
-  'linkPropertiesSpeed',
-  'linkPropertiesWidth',
-  'linkPropertiesType',
-  'pcieBridge.locationNumber',
-  'ioSlots[0].locationNumber',
-]);
+// Values displayed in the table row or its expanded details
+const getSearchableValues = (item) => [
+  item.id,
+  item.parentId,
+  item.linkStatus,
+  ...(item.localPortLocation || []).map((loc) => loc.locationNumber),
+  ...(item.remotePortLocation || []).map((loc) => loc.locationNumber),
+  item.linkPropertiesSpeed,
+  item.linkPropertiesWidth,
+  item.linkPropertiesType,
+  item.pcieBridge?.locationNumber,
+  ...(item.ioSlots || []).map((slot) => slot.locationNumber),
+  ...(item.cablePartNumber || []),
+  ...(item.cableType || []),
+  ...(item.cableLength || []),
+  ...(item.cableStatus || []),
+];
 
 onBeforeMount(() => {
   globalStore.getBootProgress().then(() => {
@@ -448,29 +455,20 @@ onMounted(() => {
   eventBus.emit('loading-bar-status', true);
 });
 
-const filteredRows = computed(() => {
-  return searchFilterInput.value
-    ? searchTotalFilteredRows.value
-    : filteredEntries.value.length;
-});
+const filteredRows = computed(() => filteredEntries.value.length);
 
 const filteredEntries = computed(() => {
   if (!pcieEntries.value?.length) return [];
   let data = getFilteredTableData(pcieEntries.value, activeFiltersRows.value);
   if (searchFilterInput.value) {
     const search = searchFilterInput.value.toLowerCase();
-    const allowedKeys = fields.map((item) => item.key);
-    data = data.filter((item) => {
-      const searchableFields = [
-        ...allowedKeys.filter((key) => key in item).map((key) => item[key]),
-        ...expandColumn.value.map((path) => getPath(item, path)),
-      ];
-      return searchableFields.some((field) =>
-        String(field || '')
+    data = data.filter((item) =>
+      getSearchableValues(item).some((field) =>
+        String(field ?? '')
           .toLowerCase()
           .includes(search),
-      );
-    });
+      ),
+    );
   }
   return data;
 });
@@ -566,15 +564,6 @@ function savePcieTopology() {
 }
 function onFilterChange({ activeFilters }) {
   activeFiltersRows.value = activeFilters;
-}
-function onFiltered(filteredItems) {
-  searchTotalFilteredRows.value = filteredItems.length;
-}
-function getPath(obj, path) {
-  return path
-    .replace(/\[(\d+)\]/g, '.$1')
-    .split('.')
-    .reduce((o, k) => (o ? o[k] : undefined), obj);
 }
 </script>
 

@@ -26,6 +26,7 @@
       :items="items"
       :fields="tableHeaders"
       :filter="searchFilterInput"
+      :filterable="searchableKeys"
       show-empty
       @filtered="onFiltered"
     >
@@ -197,6 +198,17 @@ const {
   isLoading: assemblyLoading,
   updateIdentifyLed,
 } = useAssembly();
+
+// Only the values displayed in the table or its expanded row are searchable
+const searchableKeys = [
+  'name',
+  'health',
+  'status',
+  'locationNumber',
+  'serialNumber',
+  'model',
+  'sparePartNumber',
+];
 
 const isBusy = ref(false);
 const searchTotalFilteredRows = ref(0);

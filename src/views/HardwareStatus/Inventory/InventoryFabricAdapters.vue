@@ -28,6 +28,7 @@
       :fields="fields"
       :sort-desc="false"
       :filter="searchFilterInput"
+      :filterable="searchableKeys"
       class="no-scroll-sticky"
       @filtered="onFiltered"
     >
@@ -196,6 +197,18 @@ const props = defineProps({
     default: '',
   },
 });
+
+// Only the values displayed in the table or its expanded row are searchable
+const searchableKeys = [
+  'name',
+  'health',
+  'status',
+  'locationNumber',
+  'model',
+  'serialNumber',
+  'partNumber',
+  'sparePartNumber',
+];
 
 const isBusy = ref(false);
 const searchTotalFilteredRows = ref(0);

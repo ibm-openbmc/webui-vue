@@ -27,6 +27,7 @@
       :fields="fields"
       :sort-desc="false"
       :filter="searchFilterInput"
+      :filterable="searchableKeys"
       @filtered="onFiltered"
     >
       <template #head(identifyLed)="row">
@@ -192,6 +193,19 @@ const { dataFormatter, statusIconValue } = useDataFormatterGlobal();
 const { successToast, errorToast } = useToast();
 
 const { dimms, isLoading: dimmsLoading, updateIdentifyLed } = useDimms();
+
+// Only the values displayed in the table or its expanded row are searchable
+const searchableKeys = [
+  'name',
+  'health',
+  'status',
+  'locationNumber',
+  'partNumber',
+  'serialNumber',
+  'sparePartNumber',
+  'model',
+  'capacityMiB',
+];
 
 const isBusy = ref(false);
 const searchTotalFilteredRows = ref(0);

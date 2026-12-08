@@ -394,6 +394,8 @@ import { useEventLogs } from '@/api/composables/useEventLogs';
 import { usePaginatedData } from '@/api/composables/shared/usePaginatedData';
 
 import stores from '../../../store';
+import i18n from '@/i18n';
+import { getDateSearchText } from '@/components/utilities/searchText';
 
 export default {
   components: {
@@ -458,21 +460,35 @@ export default {
       data = useTableFilter().getFilteredTableData(data, activeFilters.value);
       if (searchFilter.value) {
         const search = searchFilter.value.toLowerCase();
+        const t = (key) => i18n.global.t(key);
+        const severityText = {
+          OK: t('pageEventLogs.table.severityValues.ok'),
+          Critical: t('pageEventLogs.table.severityValues.critical'),
+        };
+        const typeText = {
+          Event: t('pageEventLogs.table.typeValues.event'),
+          SEL: t('pageEventLogs.table.typeValues.sel'),
+          Oem: t('pageEventLogs.table.typeValues.oem'),
+        };
         data = data.filter((item) => {
-          const expandColumn = ['eventId', 'name', 'type', 'modifiedDate'];
+          // Search the text shown in the table and in the expanded row
           const searchableFields = [
-            'expandRow',
-            'checkbox',
-            'id',
-            'severity',
-            'date',
-            'description',
-            'status',
-            'actions',
-          ]
-            .filter((key) => key in item)
-            .map((key) => item[key])
-            .concat(expandColumn.map((key) => item[key]));
+            item.id,
+            severityText[item.severity] ??
+              t('pageEventLogs.table.severityValues.warning'),
+            getDateSearchText(item.date),
+            item.description,
+            item.status
+              ? t('pageEventLogs.resolved')
+              : t('pageEventLogs.unresolved'),
+            item.eventId,
+            item.resolution,
+            item.name === 'System Event Log Entry'
+              ? t('pageEventLogs.table.systemEventLogEntry')
+              : item.name,
+            typeText[item.type],
+            getDateSearchText(item.modifiedDate),
+          ];
           return searchableFields.some((field) =>
             String(field || '')
               .toLowerCase()

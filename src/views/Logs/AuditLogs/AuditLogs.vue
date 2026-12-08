@@ -157,6 +157,7 @@ import { usePaginatedData } from '@/api/composables/shared/usePaginatedData';
 import { usePageLoadingBar } from '@/components/Composables/usePageLoadingBar';
 import eventBus from '@/eventBus';
 import { useAuditLogs } from '@/api/composables/useAuditLogs';
+import { getDateSearchText } from '@/components/utilities/searchText';
 
 const { perPage, itemsPerPageOptions } = usePaginationComposable();
 const { successToast, infoToast, errorToast } = useToast();
@@ -259,10 +260,14 @@ const filteredLogs = computed(() => {
   );
   if (searchFilterInput.value) {
     const search = searchFilterInput.value.toLowerCase();
-    const allowedKeys = fields.value.map((item) => item.key);
     data = data.filter((item) => {
+      // Search the text shown in the table and in the expanded row
       const searchableFields = [
-        ...allowedKeys.filter((key) => key in item).map((key) => item[key]),
+        getDateSearchText(item.date),
+        item.operation,
+        item.account,
+        item.addr,
+        item.res,
         ...expandColumn.value.map((key) => item[key]),
       ];
       return searchableFields.some((field) =>

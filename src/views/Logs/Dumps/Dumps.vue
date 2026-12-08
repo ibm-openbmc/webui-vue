@@ -215,6 +215,7 @@ import useTableFilterComposable from '@/components/Composables/useTableFilterCom
 import { useDumps } from '@/api/composables/useDumps';
 import stores from '@/store';
 import eventBus from '@/eventBus';
+import { getDateSearchText } from '@/components/utilities/searchText';
 
 const { hideLoader, startLoader, endLoader } = useLoadingBar();
 const { itemsPerPageOptions } = usePaginationComposable();
@@ -319,6 +320,18 @@ const filteredDumpsByDate = computed(() => {
     'dateTime',
   );
 });
+function formatSize(bytes) {
+  if (bytes >= 1000000000) {
+    return `${parseFloat((bytes / 1000000000).toFixed(1))} GB`;
+  }
+  if (bytes >= 1000000) {
+    return `${parseFloat((bytes / 1000000).toFixed(1))} MB`;
+  }
+  if (bytes >= 1000) {
+    return `${parseFloat((bytes / 1000).toFixed(1))} KB`;
+  }
+  return `${Math.round(bytes)} bytes`;
+}
 const filteredDumps = computed(() => {
   if (!filteredDumpsByDate.value) return [];
   let data = getFilteredTableData(
@@ -327,11 +340,14 @@ const filteredDumps = computed(() => {
   );
   if (searchFilterInput.value) {
     const search = searchFilterInput.value.toLowerCase();
-    const allowedKeys = fields.value.map((item) => item.key);
     data = data.filter((item) => {
-      const searchableFields = allowedKeys
-        .filter((key) => key in item)
-        .map((key) => item[key]);
+      // Search the text shown in the table (formatted date and size)
+      const searchableFields = [
+        item.id,
+        getDateSearchText(item.dateTime),
+        item.dumpType,
+        item.size === undefined ? '' : formatSize(item.size),
+      ];
       return searchableFields.some((field) =>
         String(field || '')
           .toLowerCase()
@@ -370,18 +386,6 @@ const updateDumpInfo = (selectedDumpTypeVal) => {
   selectedDumpType.value = selectedDumpTypeVal.toString();
 };
 eventBus.on('updateDumpInfo', updateDumpInfo);
-const formatSize = (bytes) => {
-  if (bytes >= 1000000000) {
-    return `${parseFloat((bytes / 1000000000).toFixed(1))} GB`;
-  }
-  if (bytes >= 1000000) {
-    return `${parseFloat((bytes / 1000000).toFixed(1))} MB`;
-  }
-  if (bytes >= 1000) {
-    return `${parseFloat((bytes / 1000).toFixed(1))} KB`;
-  }
-  return `${Math.round(bytes)} bytes`;
-};
 const onFilterChange = ({ activeFilters }) => {
   activeFiltersRows.value = activeFilters;
 };

@@ -28,6 +28,7 @@
       :fields="fields"
       :sort-desc="false"
       :filter="searchFilterInput"
+      :filterable="searchableKeys"
       class="no-scroll-sticky"
       @filtered="onFiltered"
     >
@@ -197,6 +198,21 @@ const {
   isLoading: processorsLoading,
   updateIdentifyLed,
 } = useProcessors();
+
+// Only the values displayed in the table or its expanded row are searchable
+const searchableKeys = [
+  'id',
+  'health',
+  'status',
+  'locationNumber',
+  'name',
+  'partNumber',
+  'serialNumber',
+  'sparePartNumber',
+  'model',
+  'processorType',
+  'totalCores',
+];
 
 const isBusy = ref(false);
 const searchTotalFilteredRows = ref(0);

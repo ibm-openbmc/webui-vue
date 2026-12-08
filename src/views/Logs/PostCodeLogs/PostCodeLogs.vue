@@ -160,6 +160,7 @@ import { onBeforeRouteLeave } from 'vue-router';
 import { buildUrlNewTab } from '@/utilities/url';
 import { usePostCodeLogs } from '@/api/composables/usePostCodeLogs';
 import { usePageLoadingBar } from '@/components/Composables/usePageLoadingBar';
+import { getDateSearchText } from '@/components/utilities/searchText';
 
 // Composables
 const {
@@ -237,8 +238,6 @@ const tableHeaderCheckboxModelVal = ref(tableHeaderCheckboxModel);
 const tableHeaderCheckboxIndeterminateVal = ref(
   tableHeaderCheckboxIndeterminate,
 );
-const expandColumn = ref(['timeStampOffset']);
-
 // Keep isBusy in sync for the table empty-slot spinner
 watch(
   isLoading,
@@ -269,11 +268,14 @@ const filteredLogs = computed(() => {
   );
   if (searchFilterInput.value) {
     const search = searchFilterInput.value.toLowerCase();
-    const allowedKeys = fields.value.map((item) => item.key);
     data = data.filter((item) => {
+      // Search the text shown in the table and in the expanded SRC details
       const searchableFields = [
-        ...allowedKeys.filter((key) => key in item).map((key) => item[key]),
-        ...expandColumn.value.map((path) => srcData[item[path]]),
+        getDateSearchText(item.date),
+        item.timeStampOffset,
+        item.bootCount,
+        item.postCode,
+        srcData.value[item.timeStampOffset],
       ];
       return searchableFields.some((field) =>
         String(field || '')
