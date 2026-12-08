@@ -322,10 +322,19 @@
               class="completed-notification"
             >
               <div class="notification-icon">
-                <icon-checkmark-filled class="success-icon" />
+                <icon-warning-filled
+                  v-if="isInterrupted(operation)"
+                  class="warning-icon"
+                />
+                <icon-checkmark-filled v-else class="success-icon" />
               </div>
               <div class="notification-content">
-                <div class="notification-title">{{ operation.title }}</div>
+                <div class="notification-title-row">
+                  <div class="notification-title">{{ operation.title }}</div>
+                  <span v-if="isInterrupted(operation)" class="warning-tag">
+                    {{ $t('appHeader.interrupted') }}
+                  </span>
+                </div>
                 <div class="notification-message">{{ operation.message }}</div>
                 <div class="notification-meta">
                   <span class="notification-time">{{
@@ -371,6 +380,7 @@ import IconChartActivity from '@carbon/icons-vue/es/chart--bar/20';
 import IconLight from '@carbon/icons-vue/es/light/20';
 import IconCheckmark from '@carbon/icons-vue/es/checkmark--filled/32';
 import IconCheckmarkFilled from '@carbon/icons-vue/es/checkmark--filled/16';
+import IconWarningFilled from '@carbon/icons-vue/es/warning--filled/16';
 import IconTime from '@carbon/icons-vue/es/time/16';
 import stores from '@/store';
 import i18n from '@/i18n';
@@ -565,6 +575,8 @@ const formatDuration = (ms) => {
   }
   return `${seconds}s`;
 };
+
+const isInterrupted = (operation) => operation.status === 'warning';
 
 const removeOperation = (operationId) => {
   globalStore.removeCompletedOperation(operationId);
@@ -943,6 +955,12 @@ onBeforeUnmount(() => {
       width: 16px;
       height: 16px;
     }
+
+    .warning-icon {
+      fill: #f1c21b;
+      width: 16px;
+      height: 16px;
+    }
   }
 
   .notification-content {
@@ -950,11 +968,34 @@ onBeforeUnmount(() => {
     min-width: 0;
   }
 
+  .notification-title-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0.2rem;
+  }
+
   .notification-title {
     font-weight: 600;
     font-size: 0.8125rem;
     color: #f4f4f4;
-    margin-bottom: 0.2rem;
+    word-break: break-word;
+  }
+
+  .warning-tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.125rem 0.375rem;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    line-height: 1;
+    color: #f1c21b;
+    background-color: rgba(241, 194, 27, 0.15);
+    border: 1px solid rgba(241, 194, 27, 0.4);
+    border-radius: 2px;
+    white-space: nowrap;
+    text-transform: capitalize;
   }
 
   .notification-message {

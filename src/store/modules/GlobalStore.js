@@ -4,45 +4,120 @@ import { defineStore } from 'pinia';
 
 const NOTIF_SESSION_KEY = 'notifCentState';
 
-// Operations that were started more than 30 minutes ago are considered stale
-// (the tab was refreshed mid-operation and the callbacks no longer exist).
-const STALE_THRESHOLD_MS = 30 * 60 * 1000;
-
 const loadNotifState = () => {
   try {
     const raw = sessionStorage.getItem(NOTIF_SESSION_KEY);
     if (!raw) return null;
     const n = JSON.parse(raw);
     const now = Date.now();
-    // Reset any in-progress flag whose start time is stale
-    const startFields = [
-      [
-        'firmwareSwitchInProgress',
-        'firmwareSwitchStartTime',
-        'firmwareSwitchCurrentStep',
-      ],
-      [
-        'firmwareUpdateInProgress',
-        'firmwareUpdateStartTime',
-        'firmwareUpdateCurrentStep',
-      ],
-      ['bmcRebootInProgress', 'bmcRebootStartTime', null],
-      ['dumpGenerationInProgress', 'dumpGenerationStartTime', null],
-      ['serverPowerInProgress', 'serverPowerStartTime', null],
-      ['immediateTestInProgress', 'immediateTestStartTime', null],
-      ['lampTestInProgress', 'lampTestStartTime', null],
+
+    const activeOpConfigs = [
+      {
+        inProgressKey: 'firmwareSwitchInProgress',
+        startTimeKey: 'firmwareSwitchStartTime',
+        stepKey: 'firmwareSwitchCurrentStep',
+        type: 'firmware-switch',
+        getTitle: () =>
+          i18n.global.t('appHeader.firmwareSwitchProgress') ||
+          'Firmware Switch Progress',
+      },
+      {
+        inProgressKey: 'firmwareUpdateInProgress',
+        startTimeKey: 'firmwareUpdateStartTime',
+        stepKey: 'firmwareUpdateCurrentStep',
+        type: 'firmware-update',
+        getTitle: () =>
+          i18n.global.t('appHeader.firmwareUpdateProgress') ||
+          'Firmware Update Progress',
+      },
+      {
+        inProgressKey: 'bmcRebootInProgress',
+        startTimeKey: 'bmcRebootStartTime',
+        stepKey: null,
+        type: 'bmc-reboot',
+        getTitle: () =>
+          i18n.global.t('appHeader.bmcRebootProgress') || 'BMC Reboot',
+      },
+      {
+        inProgressKey: 'dumpGenerationInProgress',
+        startTimeKey: 'dumpGenerationStartTime',
+        stepKey: null,
+        type: 'dump-generation',
+        getTitle: (item) =>
+          `${item.dumpGenerationType || 'System'} ${i18n.global.t('appHeader.dumpProgress') || 'Dump'}`,
+      },
+      {
+        inProgressKey: 'serverPowerInProgress',
+        startTimeKey: 'serverPowerStartTime',
+        stepKey: null,
+        type: 'server-power',
+        getTitle: (item) =>
+          item.serverPowerOperationType ||
+          i18n.global.t('appHeader.power') ||
+          'Server Power',
+      },
+      {
+        inProgressKey: 'immediateTestInProgress',
+        startTimeKey: 'immediateTestStartTime',
+        stepKey: null,
+        type: 'immediate-test',
+        getTitle: () =>
+          i18n.global.t('appHeader.immediateTestProgress') ||
+          'Immediate Test Requested',
+      },
+      {
+        inProgressKey: 'lampTestInProgress',
+        startTimeKey: 'lampTestStartTime',
+        stepKey: null,
+        type: 'lamp-test',
+        getTitle: () =>
+          i18n.global.t('appHeader.lampTestProgress') || 'Lamp Test',
+      },
     ];
-    for (const [inProgressKey, startTimeKey, stepKey] of startFields) {
-      if (
-        n[inProgressKey] &&
-        n[startTimeKey] &&
-        now - n[startTimeKey] > STALE_THRESHOLD_MS
-      ) {
-        n[inProgressKey] = false;
-        n[startTimeKey] = null;
-        if (stepKey) n[stepKey] = 1;
+
+    let hasInterruptedOps = false;
+    let interruptedCount = 0;
+    for (const op of activeOpConfigs) {
+      if (n[op.inProgressKey]) {
+        const startTime = n[op.startTimeKey];
+        const duration = startTime ? Math.max(0, now - startTime) : 0;
+        const title = op.getTitle(n);
+        const message =
+          i18n.global.t('appHeader.operationInterrupted') ||
+          'Operation was interrupted by a page reload';
+
+        if (!Array.isArray(n.completedOperations)) {
+          n.completedOperations = [];
+        }
+
+        n.completedOperations.unshift({
+          id: now + interruptedCount++,
+          type: op.type,
+          title,
+          message,
+          status: 'warning',
+          timestamp: now,
+          duration,
+        });
+
+        n[op.inProgressKey] = false;
+        n[op.startTimeKey] = null;
+        if (op.stepKey) n[op.stepKey] = 1;
+        if (op.type === 'dump-generation') n.dumpGenerationType = '';
+        if (op.type === 'server-power') n.serverPowerOperationType = '';
+
+        hasInterruptedOps = true;
       }
     }
+
+    if (hasInterruptedOps) {
+      if (n.completedOperations.length > 10) {
+        n.completedOperations = n.completedOperations.slice(0, 10);
+      }
+      n.notificationsViewed = false;
+      saveNotifState(n);
+    }
+
     return n;
   } catch {
     return null;
