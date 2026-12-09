@@ -17,6 +17,7 @@ export function useRebootBmc() {
     isFetching,
     isError,
     error,
+    refetch,
   } = useQuery({
     queryKey: ['redfish', 'managers', 'bmc'],
     queryFn: async (): Promise<Manager> => {
@@ -52,6 +53,7 @@ export function useRebootBmc() {
     isFetching,
     isError,
     error,
+    refetch,
     rebootBmc: rebootMutation.mutateAsync,
   };
 }

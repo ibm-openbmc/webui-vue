@@ -204,7 +204,7 @@ export const GlobalStore = defineStore('global', {
         });
     },
     async getBootProgress() {
-      api
+      return api
         .get('/redfish/v1/Systems/system')
         .then(({ data }) => {
           const bootProgress = data.BootProgress.LastState;
