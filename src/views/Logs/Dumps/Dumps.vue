@@ -409,6 +409,9 @@ onBeforeMount(() => {
 
 onBeforeUnmount(() => {
   clearDownloadTimers();
+  // Header refresh remounts this view; selection state is module-level shared,
+  // so it must be cleared here or rows stay selected after the remount.
+  onClearSelected();
   eventBus.off('clear-selected', onClearSelected);
   eventBus.off('updateDumpInfo', updateDumpInfo);
 });
