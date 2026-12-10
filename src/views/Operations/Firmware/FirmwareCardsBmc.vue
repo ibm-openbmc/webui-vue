@@ -187,13 +187,13 @@ function switchToRunning() {
     }
     switchBmcFirmwareAndReboot()
       .then(async () => bmcReboot())
-      .catch((error) => {
+      .catch(() => {
+        // Error toast is already shown by the switchBmcFirmwareAndReboot mutation
         endLoader();
         globalStore.setFirmwareSwitchInProgress({
           inProgress: false,
           success: false,
         });
-        errorToast(error.message);
       });
   };
 

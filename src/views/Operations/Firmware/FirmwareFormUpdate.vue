@@ -281,13 +281,13 @@ function dispatchWorkstationUpload(activateFirmware) {
     .then(async (data) => {
       activateFirmware(data);
     })
-    .catch((error) => {
+    .catch(() => {
+      // Error toast is already shown by the uploadFirmware mutation
       endLoader();
       globalStore.setFirmwareUpdateInProgress({
         inProgress: false,
         success: false,
       });
-      errorToast(error.message);
     });
 }
 
