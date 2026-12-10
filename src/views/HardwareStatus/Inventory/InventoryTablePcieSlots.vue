@@ -213,7 +213,10 @@ function onFiltered(filteredItems) {
 function toggleIdentifyLedValue(row) {
   updateIdentifyLed(props.chassis, row.locationNumber, row.identifyLed)
     .then((message) => successToast(message))
-    .catch(({ message }) => errorToast(message));
+    .catch(({ message }) => {
+      row.identifyLed = !row.identifyLed;
+      errorToast(message);
+    });
 }
 
 function hasIdentifyLed(identifyLed) {
