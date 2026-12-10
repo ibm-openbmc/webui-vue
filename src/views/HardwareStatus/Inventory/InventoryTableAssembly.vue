@@ -335,7 +335,10 @@ function onFiltered(filteredItems) {
 function toggleIdentifyLedValue(row) {
   updateIdentifyLed(row.uri, row.id, row.identifyLed)
     .then((message) => successToast(message))
-    .catch(({ message }) => errorToast(message));
+    .catch(({ message }) => {
+      row.identifyLed = !row.identifyLed;
+      errorToast(message);
+    });
 }
 function hasIdentifyLed(identifyLed) {
   return typeof identifyLed === 'boolean';
