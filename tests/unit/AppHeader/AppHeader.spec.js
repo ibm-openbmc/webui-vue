@@ -11,6 +11,7 @@ import AppHeader from '@/components/AppHeader/AppHeader.vue';
 
 vi.mock('@/api/composables/useSystemInfo', () => ({
   useSystemInfo: vi.fn(),
+  useBmcRole: () => ({ isBackupBmc: ref(false), bmcRole: ref('Active') }),
 }));
 
 // Mock @/store to avoid real pinia store instantiation
