@@ -135,21 +135,7 @@ function updateFirmware() {
       return await globalStore.getCurrentTask(taskLink);
     };
 
-    const currentTaskProgress = (checkCounter = 0, data) => {
-      checkCounter++;
-
-      // This counter goes up by 1 every time this function runs
-      // If the function successfully goes to last toast, it won't run anymore
-      // if this function runs more than 36 times, it won't run anymore
-      if (checkCounter > 36) {
-        endLoader();
-        globalStore.setFirmwareUpdateInProgress({
-          inProgress: false,
-          success: false,
-        });
-        return errorToast(i18n.global.t('pageFirmware.toast.errorActivation'));
-      }
-
+    const currentTaskProgress = (data) => {
       Promise.all([currentTask(data)]).then((res) => {
         // Check to see if activation was aborted
         const activationAborted = res[0].Messages.filter((message) =>
@@ -181,7 +167,7 @@ function updateFirmware() {
           bmcReboot();
         } else {
           setTimeout(() => {
-            currentTaskProgress(checkCounter, data);
+            currentTaskProgress(data);
           }, 5000); // If the percent complete isn't 100 or complete, run again in 5 sec
         }
       });
@@ -195,7 +181,7 @@ function updateFirmware() {
           timestamp: true,
         },
       );
-      currentTaskProgress(0, taskLink);
+      currentTaskProgress(taskLink);
     } else {
       endLoader();
       globalStore.setFirmwareUpdateInProgress({

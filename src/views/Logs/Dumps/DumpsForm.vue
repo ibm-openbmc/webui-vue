@@ -200,16 +200,7 @@ const checkTask = async (dumpType = 'Resource') => {
   const currentTask = async () => {
     return await global.getCurrentTask(taskLink);
   };
-  const currentTaskProgress = (checkCounter = 0) => {
-    checkCounter++;
-    //if 'TaskState' is in running state for more than 20 mins, error message will be displayed to the user
-    if (checkCounter > 40) {
-      global.setDumpGenerationInProgress({
-        inProgress: false,
-        success: false,
-      });
-      return errorToast(i18n.global.t('pageDumps.toast.resourceDumpFailed'));
-    }
+  const currentTaskProgress = () => {
     Promise.all([currentTask()]).then((res) => {
       //monitor the value of parameter 'TaskState'
       const taskState = res[0]['TaskState'];
@@ -223,9 +214,9 @@ const checkTask = async (dumpType = 'Resource') => {
         successToast(i18n.global.t('pageDumps.toast.resourceDumpSuccess'));
         //if TaskState is running/in progress
       } else if (taskState == 'Running') {
-        //reload the api after every 30 seconds till 20 mins to check if the 'TaskState' is changed to Completed or Cancelled
+        //reload the api after every 30 seconds to check if the 'TaskState' is changed to Completed or Cancelled
         setTimeout(() => {
-          currentTaskProgress(checkCounter);
+          currentTaskProgress();
         }, 30000);
         //if TaskState is Cancelled
       } else if (taskState == 'Cancelled') {
@@ -239,7 +230,7 @@ const checkTask = async (dumpType = 'Resource') => {
   };
   //trigger funtion to check 'TaskState'
   if (taskLink) {
-    currentTaskProgress(0);
+    currentTaskProgress();
   } else {
     global.setDumpGenerationInProgress({
       inProgress: false,
