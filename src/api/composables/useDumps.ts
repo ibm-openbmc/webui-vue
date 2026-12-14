@@ -276,7 +276,9 @@ export function useDumps() {
               }),
             );
           }
-          throw new Error(i18n.global.t('pageDumps.toast.errorStartBmcDump'));
+          throw new Error(
+            i18n.global.t('pageDumps.toast.errorStartSystemDump'),
+          );
         });
     },
     onSuccess: () => invalidateDumps(),
