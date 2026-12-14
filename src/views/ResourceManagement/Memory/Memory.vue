@@ -497,17 +497,31 @@ const dynamicIoDrawerCapacity = ref(0);
 const systemMemoryPageSetup = ref(0);
 
 // Sync local state with fetched data
-watch(ioAdapterCapacityData, (value) => {
-  if (value !== null) ioAdapterCapacity.value = value;
-});
+// immediate: true so values are populated when query data is already cached
+// at mount time (watch would otherwise never fire and inputs stay at 0)
+watch(
+  ioAdapterCapacityData,
+  (value) => {
+    if (value !== null) ioAdapterCapacity.value = value;
+  },
+  { immediate: true },
+);
 
-watch(dynamicIoDrawerCapacityData, (value) => {
-  if (value !== null) dynamicIoDrawerCapacity.value = value;
-});
+watch(
+  dynamicIoDrawerCapacityData,
+  (value) => {
+    if (value !== null) dynamicIoDrawerCapacity.value = value;
+  },
+  { immediate: true },
+);
 
-watch(numHugePagesData, (value) => {
-  if (value !== null) systemMemoryPageSetup.value = value;
-});
+watch(
+  numHugePagesData,
+  (value) => {
+    if (value !== null) systemMemoryPageSetup.value = value;
+  },
+  { immediate: true },
+);
 
 watch(
   logicalMemorySize,
@@ -517,23 +531,25 @@ watch(
   { immediate: true },
 );
 
-const activeMemoryMirroringState = computed({
-  get() {
-    return memoryMirroringMode.value;
-  },
-  set(newValue) {
-    return newValue;
-  },
-});
+// Local toggle state so it can be reverted when the update request fails
+const activeMemoryMirroringState = ref(null);
+const predictiveDynamicMemoryDeallocationState = ref(null);
 
-const predictiveDynamicMemoryDeallocationState = computed({
-  get() {
-    return predictiveDynamicMemoryDeallocation.value;
+watch(
+  memoryMirroringMode,
+  (value) => {
+    activeMemoryMirroringState.value = value;
   },
-  set(newValue) {
-    return newValue;
+  { immediate: true },
+);
+
+watch(
+  predictiveDynamicMemoryDeallocation,
+  (value) => {
+    predictiveDynamicMemoryDeallocationState.value = value;
   },
-});
+  { immediate: true },
+);
 
 const rules = computed(() => ({
   form: {
@@ -577,18 +593,25 @@ async function handleSubmit() {
     successToast(i18n.global.t('pageMemory.toast.successSavingLogicalMemory'));
     v$.value.form.$reset();
   } catch (error) {
+    if (logicalMemorySize.value !== null) {
+      form.value.logicalMemorySizeOption = logicalMemorySize.value;
+    }
     errorToast(i18n.global.t('pageMemory.toast.errorSavingLogicalMemory'));
   }
 }
 
 async function updatePageSetup() {
-  if (v$.value.$invalid) return;
+  if (v$.value.systemMemoryPageSetup.$invalid) return;
 
   try {
     await savePageSetup(systemMemoryPageSetup.value);
     successToast(i18n.global.t('pageMemory.toast.successSavingPageSetup'));
     v$.value.systemMemoryPageSetup.$reset();
   } catch (error) {
+    if (numHugePagesData.value !== null) {
+      systemMemoryPageSetup.value = numHugePagesData.value;
+    }
+    v$.value.systemMemoryPageSetup.$reset();
     errorToast(i18n.global.t('pageMemory.toast.errorSavingPageSetup'));
   }
 }
@@ -603,6 +626,10 @@ async function updateAdapterCapacity() {
     );
     v$.value.ioAdapterCapacity.$reset();
   } catch (error) {
+    if (ioAdapterCapacityData.value !== null) {
+      ioAdapterCapacity.value = ioAdapterCapacityData.value;
+    }
+    v$.value.ioAdapterCapacity.$reset();
     errorToast(
       i18n.global.t('pageMemory.toast.errorSavingAdapterEnlargedCapacity'),
     );
@@ -619,6 +646,10 @@ async function updateDynamicAdapterCapacity() {
     );
     v$.value.dynamicIoDrawerCapacity.$reset();
   } catch (error) {
+    if (dynamicIoDrawerCapacityData.value !== null) {
+      dynamicIoDrawerCapacity.value = dynamicIoDrawerCapacityData.value;
+    }
+    v$.value.dynamicIoDrawerCapacity.$reset();
     errorToast(
       i18n.global.t('pageMemory.toast.errorSavingAdapterDynamicCapacity'),
     );
@@ -632,6 +663,7 @@ async function changeActiveMemoryMirroringState(state) {
       i18n.global.t('pageMemory.toast.successSavingActiveMemoryMirroringMode'),
     );
   } catch (error) {
+    activeMemoryMirroringState.value = memoryMirroringMode.value;
     errorToast(
       i18n.global.t('pageMemory.toast.errorSavingActiveMemoryMirroringMode'),
     );
@@ -647,6 +679,8 @@ async function changePredictiveDynamicMemoryDeallocationState(state) {
       ),
     );
   } catch (error) {
+    predictiveDynamicMemoryDeallocationState.value =
+      predictiveDynamicMemoryDeallocation.value;
     errorToast(
       i18n.global.t(
         'pageMemory.toast.errorSavingPredictiveDynamicMemoryDeallocation',
