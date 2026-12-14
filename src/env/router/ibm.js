@@ -205,6 +205,7 @@ const routes = [
         component: PcieTopology,
         meta: {
           title: i18n.global.t('appPageTitle.pcieTopology'),
+          hideOnPassiveBmc: true,
         },
       },
       {
