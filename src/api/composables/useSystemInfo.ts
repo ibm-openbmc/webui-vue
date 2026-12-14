@@ -177,6 +177,19 @@ export function useSystemInfo() {
 }
 
 /**
+ * Pure helper: true when the given Manager resource describes a passive BMC.
+ * Passive BMC: Redundancy[0].ActiveRedundancySet is absent or does not contain
+ * '/redfish/v1/Managers/bmc'. Shared by useBmcRole and the router guard.
+ */
+export function isPassiveBmcManager(manager?: Manager | null): boolean {
+  const activeSet = manager?.Redundancy?.[0]?.ActiveRedundancySet;
+  if (!activeSet) return true;
+  return !activeSet.some(
+    (entry: ODataId) => entry['@odata.id'] === '/redfish/v1/Managers/bmc',
+  );
+}
+
+/**
  * Composable that exposes whether the current BMC is passive.
  *
  * Detection rule (from the Manager GET response Redundancy[0].ActiveRedundancySet):
@@ -193,15 +206,9 @@ export function useBmcRole() {
     { queryConfig: RedfishQueryPresets.systemInfo },
   );
 
-  const isPassiveBmc = computed<boolean>(() => {
-    // Active BMC:  ActiveRedundancySet contains "/redfish/v1/Managers/bmc"
-    // Passive BMC: ActiveRedundancySet is absent or does not contain it
-    const activeSet = bmcManager.value?.Redundancy?.[0]?.ActiveRedundancySet;
-    if (!activeSet) return true;
-    return !activeSet.some(
-      (entry: ODataId) => entry['@odata.id'] === '/redfish/v1/Managers/bmc',
-    );
-  });
+  const isPassiveBmc = computed<boolean>(() =>
+    isPassiveBmcManager(bmcManager.value),
+  );
 
   return { isPassiveBmc, isLoading };
 }
