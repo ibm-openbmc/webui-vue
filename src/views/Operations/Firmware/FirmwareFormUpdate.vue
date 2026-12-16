@@ -140,8 +140,8 @@ function updateFirmware() {
 
       // This counter goes up by 1 every time this function runs
       // If the function successfully goes to last toast, it won't run anymore
-      // if this function runs more than 36 times, it won't run anymore
-      if (checkCounter > 36) {
+      // if this function runs more than 72 times, it won't run anymore
+      if (checkCounter > 72) {
         endLoader();
         globalStore.setFirmwareUpdateInProgress({
           inProgress: false,
