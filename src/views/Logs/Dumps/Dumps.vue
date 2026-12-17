@@ -223,7 +223,6 @@ const { getFilteredTableData, getFilteredTableDataByDate } =
 const { successToast, errorToast } = useToast();
 
 const { allDumps, isLoading, deleteDumps } = useDumps();
-const resourceMemory = stores.ResourceMemoryStore();
 const global = stores.GlobalStore();
 
 const isBusy = computed(() => isLoading.value);
@@ -342,7 +341,7 @@ const filteredDumps = computed(() => {
   return data;
 });
 const hmcManaged = computed(() => {
-  return resourceMemory.hmcManagedGetter;
+  return global.hmcManagedGetter;
 });
 
 // Client-side pagination composable
