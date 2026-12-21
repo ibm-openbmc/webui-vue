@@ -332,6 +332,7 @@ const globalStore = stores.GlobalStore();
 
 const {
   entries: pcieEntries,
+  refetch,
   refreshTopology,
   saveTopology,
 } = usePcieTopology();
@@ -502,6 +503,9 @@ const isInPhypStandby = computed(() => {
 const isServiceUser = computed(() => {
   return globalStore.isServiceUser;
 });
+const isReadOnlyUser = computed(() => {
+  return globalStore.isReadOnlyUser;
+});
 
 watch(
   () => filteredEntries,
@@ -527,7 +531,8 @@ function checkIfInPhypStandby(checkCounter = 0) {
   if (checkCounter > 50) return;
   if (isInPhypStandby.value) {
     startLoader();
-    refreshTopology().finally(() => {
+    // Read-only users cannot trigger a topology refresh, so just fetch the data
+    (isReadOnlyUser.value ? refetch() : refreshTopology()).finally(() => {
       isBusy.value = false;
       fetched.value = true;
       endLoader();
