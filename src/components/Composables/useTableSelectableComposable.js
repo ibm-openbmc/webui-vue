@@ -64,6 +64,25 @@ const useTableSelectableComposable = () => {
     }
   };
 
+  // Dump ids can collide across the BMC and System services, so match on
+  // location (@odata.id), which is unique
+  const toggleSelectRowByLocation = (tableRef, rowIndex, rowSelected, row) => {
+    if (tableRef && rowIndex !== undefined) {
+      if (!rowSelected) {
+        const indexToRemove = selectedRowsList.value.findIndex(
+          (item) => item.location === row.location,
+        );
+
+        if (indexToRemove !== -1) {
+          tableRef.unselectRow(rowIndex);
+          selectedRowsList.value.splice(indexToRemove, 1);
+        }
+      } else {
+        tableRef.selectRow(rowIndex);
+      }
+    }
+  };
+
   const toggleSelectRowByUsername = (tableRef, rowIndex, rowSelected, row) => {
     if (tableRef && rowIndex !== undefined) {
       if (!rowSelected) {
@@ -162,6 +181,7 @@ const useTableSelectableComposable = () => {
     clearSelectedRowsOptions,
     toggleSelectRow,
     toggleSelectRowById,
+    toggleSelectRowByLocation,
     toggleSelectRowByGroupName,
     toggleSelectRowByUsername,
     toggleSelectRowByIpAddress,

@@ -134,12 +134,14 @@
             </template>
             <template #cell(checkbox)="row">
               <BFormCheckbox
-                :model-value="selectedRows.some((r) => r.id === row.item.id)"
+                :model-value="
+                  selectedRows.some((r) => r.location === row.item.location)
+                "
                 aria-label="checkbox"
                 :data-test-id="`dumps-checkbox-selectRow-${row.index}`"
                 @update:model-value="
                   (checked) => {
-                    toggleSelectRowById(
+                    toggleSelectRowByLocation(
                       tableDumps,
                       row.index,
                       checked,
@@ -288,7 +290,7 @@ const { getFilteredTableData, getFilteredTableDataByDate } =
 const { successToast, errorToast } = useToast();
 const {
   clearSelectedRowsOptions,
-  toggleSelectRowById,
+  toggleSelectRowByLocation,
   onRowSelected,
   onChangeHeaderCheckbox,
   selectedRowsList: selectedRows,
