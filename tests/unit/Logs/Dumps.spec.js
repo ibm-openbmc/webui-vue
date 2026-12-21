@@ -21,22 +21,37 @@ vi.mock('@/components/Composables/useLoadingBarComposable', () => ({
   }),
 }));
 
+vi.mock('@/main', () => ({
+  queryClient: { clear: vi.fn() },
+}));
+
 // Mock @/store to avoid real pinia store instantiation
-const mockDumpsStore = {
-  allDumpsGetter: [],
-  getAllDumps: vi.fn().mockResolvedValue(undefined),
-  deleteDumps: vi.fn().mockResolvedValue([]),
-};
-const mockUserManagementStore = {
-  getUsers: vi.fn().mockResolvedValue(undefined),
-};
-const mockResourceMemoryStore = {
-  hmcManagedGetter: 'Disabled',
-  getHmcManaged: vi.fn().mockResolvedValue(undefined),
-};
-const mockGlobalStore = {
-  getBootProgress: vi.fn().mockResolvedValue(undefined),
-};
+const {
+  mockDumpsStore,
+  mockUserManagementStore,
+  mockResourceMemoryStore,
+  mockGlobalStore,
+  mockAuthStore,
+} = vi.hoisted(() => ({
+  mockDumpsStore: {
+    allDumpsGetter: [],
+    getAllDumps: vi.fn().mockResolvedValue(undefined),
+    deleteDumps: vi.fn().mockResolvedValue([]),
+  },
+  mockUserManagementStore: {
+    getUsers: vi.fn().mockResolvedValue(undefined),
+  },
+  mockResourceMemoryStore: {
+    hmcManagedGetter: 'Disabled',
+    getHmcManaged: vi.fn().mockResolvedValue(undefined),
+  },
+  mockGlobalStore: {
+    getBootProgress: vi.fn().mockResolvedValue(undefined),
+  },
+  mockAuthStore: {
+    isLoggedIn: false,
+  },
+}));
 
 vi.mock('@/store', () => ({
   default: {
@@ -44,6 +59,7 @@ vi.mock('@/store', () => ({
     UserManagementStore: () => mockUserManagementStore,
     ResourceMemoryStore: () => mockResourceMemoryStore,
     GlobalStore: () => mockGlobalStore,
+    AuthenticationStore: () => mockAuthStore,
   },
 }));
 
@@ -283,11 +299,25 @@ describe('Dumps.vue', () => {
 
   // ── Data conversion ────────────────────────────────────────────────────────
 
-  it('convertBytesToMegabytes converts correctly', () => {
+  it('formatSize converts and formats bytes correctly with unit rollover', () => {
     const wrapper = mountDumps();
-    expect(wrapper.vm.convertBytesToMegabytes(1000000)).toBe(1);
-    expect(wrapper.vm.convertBytesToMegabytes(5000000)).toBe(5);
-    expect(wrapper.vm.convertBytesToMegabytes(10000000)).toBe(10);
+    expect(wrapper.vm.formatSize(0)).toBe('0 bytes');
+    expect(wrapper.vm.formatSize(500)).toBe('500 bytes');
+    expect(wrapper.vm.formatSize(999)).toBe('999 bytes');
+    expect(wrapper.vm.formatSize(999.4)).toBe('999 bytes');
+    expect(wrapper.vm.formatSize(999.5)).toBe('1 KB');
+    expect(wrapper.vm.formatSize(999.6)).toBe('1 KB');
+    expect(wrapper.vm.formatSize(1000)).toBe('1 KB');
+    expect(wrapper.vm.formatSize(1500)).toBe('1.5 KB');
+    expect(wrapper.vm.formatSize(999949)).toBe('999.9 KB');
+    expect(wrapper.vm.formatSize(999950)).toBe('1 MB');
+    expect(wrapper.vm.formatSize(999999)).toBe('1 MB');
+    expect(wrapper.vm.formatSize(1000000)).toBe('1 MB');
+    expect(wrapper.vm.formatSize(5000000)).toBe('5 MB');
+    expect(wrapper.vm.formatSize(999949999)).toBe('999.9 MB');
+    expect(wrapper.vm.formatSize(999950000)).toBe('1 GB');
+    expect(wrapper.vm.formatSize(1000000000)).toBe('1 GB');
+    expect(wrapper.vm.formatSize(1500000000)).toBe('1.5 GB');
   });
 
   // ── Export functionality ───────────────────────────────────────────────────
