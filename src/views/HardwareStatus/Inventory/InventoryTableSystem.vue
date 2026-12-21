@@ -114,7 +114,7 @@
         </b-container>
       </template>
       <template #empty>
-        <span v-if="isBusy">
+        <span v-if="systemLoading">
           {{ $t('global.table.loading') }}
         </span>
         <span v-else>
@@ -131,9 +131,8 @@ import IconChevron from '@carbon/icons-vue/es/chevron--down/20';
 import InfoTooltip from '@/components/Global/InfoTooltip.vue';
 import useDataFormatterGlobal from '../../../components/Composables/useDataFormatterGlobal';
 import useTableRowExpandComposable from '../../../components/Composables/useTableRowExpandComposable';
-import { computed, onBeforeMount, reactive, ref, watch, nextTick } from 'vue';
+import { computed, reactive, watch, nextTick } from 'vue';
 import { useI18n } from 'vue-i18n';
-import eventBus from '@/eventBus';
 import { useSystem } from '@/api/composables/useSystem';
 
 const { dataFormatter, statusIconValue } = useDataFormatterGlobal();
@@ -142,7 +141,6 @@ const { t } = useI18n();
 
 const { systems, isLoading: systemLoading } = useSystem();
 
-const isBusy = ref(false);
 const fields = reactive([
   {
     key: 'expandRow',
@@ -175,12 +173,6 @@ const fields = reactive([
     tdAttr: { scope: null },
   },
 ]);
-
-onBeforeMount(() => {
-  isBusy.value = true;
-  eventBus.emit('hardware-status-system-complete');
-  isBusy.value = false;
-});
 
 watch(
   () => systems,

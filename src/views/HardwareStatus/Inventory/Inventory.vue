@@ -192,28 +192,90 @@ import PageSection from '@/components/Global/PageSection.vue';
 import ServiceIndicator from './InventoryServiceIndicator.vue';
 import { default as IconJumpLink } from '@carbon/icons-vue/es/jump-link/16';
 import { chunk } from 'lodash';
-import { computed, watch, onBeforeMount, ref, reactive } from 'vue';
-import useLoadingBar from '@/components/Composables/useLoadingBarComposable';
-import eventBus from '@/eventBus';
+import { computed, ref, reactive } from 'vue';
+import { usePageLoadingBar } from '@/components/Composables/usePageLoadingBar';
 import { useI18n } from 'vue-i18n';
 import useJumpLinkComposable from '../../../components/Composables/useJumpLinkComposable';
 import { BLink } from 'bootstrap-vue-next';
 import { useInventory } from '@/api/composables/useInventory';
-import stores from '@/store';
+import { useChassisInventory } from '@/api/composables/useChassisInventory';
+import { useSystem } from '@/api/composables/useSystem';
+import { useBmc } from '@/api/composables/useBmc';
+import { useDimms } from '@/api/composables/useDimms';
+import { useProcessors } from '@/api/composables/useProcessors';
+import { useFans } from '@/api/composables/useFans';
+import { usePowerSupplies } from '@/api/composables/usePowerSupplies';
+import { useAssembly } from '@/api/composables/useAssembly';
+import { usePcieSlots } from '@/api/composables/usePcieSlots';
+import { useFabricAdapters } from '@/api/composables/useFabricAdapters';
+import { useSystemInfo } from '@/api/composables/useSystemInfo';
 
-const { startLoader, endLoader } = useLoadingBar();
 const { t } = useI18n();
 const { scrollToOffsetInventory } = useJumpLinkComposable();
 
+const currentTab = ref(0);
+
 const {
   chassis,
-  refetch: fetchChassis,
-  isLoading: inventoryLoading,
+  isFetching: isInventoryFetching,
+  isError: isInventoryError,
 } = useInventory();
-const global = stores.GlobalStore();
+const { isFetching: isChassisFetching, isError: isChassisError } =
+  useChassisInventory();
+const { isFetching: isSystemFetching, isError: isSystemError } = useSystem();
+const { isFetching: isBmcFetching, isError: isBmcError } = useBmc();
+const { isFetching: isDimmsFetching, isError: isDimmsError } = useDimms();
+const { isFetching: isProcessorsFetching, isError: isProcessorsError } =
+  useProcessors();
 
-const isBusy = ref(false);
-const currentTab = ref(0);
+const selectedChassisUri = computed(() => chassis.value[currentTab.value]?.uri);
+
+const { isFetching: isFansFetching, isError: isFansError } =
+  useFans(selectedChassisUri);
+const { isFetching: isPowerSuppliesFetching, isError: isPowerSuppliesError } =
+  usePowerSupplies(selectedChassisUri);
+const { isFetching: isAssemblyFetching, isError: isAssemblyError } =
+  useAssembly(selectedChassisUri);
+const { isFetching: isPcieSlotsFetching, isError: isPcieSlotsError } =
+  usePcieSlots(selectedChassisUri);
+const { isFetching: isFabricAdaptersFetching, isError: isFabricAdaptersError } =
+  useFabricAdapters(selectedChassisUri);
+
+const { serverStatus } = useSystemInfo();
+
+const isPageFetching = computed(
+  () =>
+    isInventoryFetching.value ||
+    isChassisFetching.value ||
+    isSystemFetching.value ||
+    isBmcFetching.value ||
+    isDimmsFetching.value ||
+    isProcessorsFetching.value ||
+    isFansFetching.value ||
+    isPowerSuppliesFetching.value ||
+    isAssemblyFetching.value ||
+    isPcieSlotsFetching.value ||
+    isFabricAdaptersFetching.value,
+);
+
+const isPageError = computed(
+  () =>
+    isInventoryError.value ||
+    isChassisError.value ||
+    isSystemError.value ||
+    isBmcError.value ||
+    isDimmsError.value ||
+    isProcessorsError.value ||
+    isFansError.value ||
+    isPowerSuppliesError.value ||
+    isAssemblyError.value ||
+    isPcieSlotsError.value ||
+    isFabricAdaptersError.value,
+);
+
+const isBusy = computed(() => isPageFetching.value);
+
+usePageLoadingBar(isPageFetching, isPageError);
 
 const links = reactive([
   {
@@ -304,112 +366,16 @@ const mexLinks = reactive([
   },
 ]);
 
-onBeforeMount(() => {
-  getAllInfo('created');
-});
-
 const quicklinkColumns = computed(() => {
   return chunk(links, 3);
 });
 const quicklinkMexColumns = computed(() => {
   return chunk(mexLinks, 2);
 });
-const serverStatus = computed(() => global.serverStatus);
 const isPoweredOff = computed(() =>
   serverStatus.value === 'off' ? true : false,
 );
 
-watch(currentTab, () => {
-  // pass the Ref directly — Vue unwraps it automatically
-  getAllInfo('watched');
-});
-
-function getAllInfo(val) {
-  startLoader();
-  isBusy.value = true;
-  fetchChassis();
-  const bmcManagerTablePromise = new Promise((resolve) => {
-    eventBus.on('hardware-status-bmc-manager-complete', () => resolve());
-  });
-  const chassisTablePromise = new Promise((resolve) => {
-    eventBus.on('hardware-status-chassis-complete', () => resolve());
-  });
-  const dimmSlotTablePromise = new Promise((resolve) => {
-    eventBus.on('hardware-status-dimm-slot-complete', () => resolve());
-  });
-  const fansTablePromise = new Promise((resolve) => {
-    eventBus.on('hardware-status-fans-complete', () => resolve());
-  });
-  const powerSuppliesTablePromise = new Promise((resolve) => {
-    eventBus.on('hardware-status-power-supplies-complete', () => resolve());
-  });
-  const processorsTablePromise = new Promise((resolve) => {
-    eventBus.on('hardware-status-processors-complete', () => resolve());
-  });
-  const serviceIndicatorPromise = new Promise((resolve) => {
-    eventBus.on('hardware-status-service-complete', () => resolve());
-  });
-  const systemTablePromise = new Promise((resolve) => {
-    eventBus.on('hardware-status-system-complete', () => resolve());
-  });
-  const assemblyTablePromise = new Promise((resolve) => {
-    eventBus.on('hardware-status-assembly-complete', () => resolve());
-  });
-  const pcieSlotsTablePromise = new Promise((resolve) => {
-    eventBus.on('hardware-status-pcie-slots-complete', () => resolve());
-  });
-  const fabricAdaptersTablePromise = new Promise((resolve) => {
-    eventBus.on('hardware-status-fabric-adapters-complete', () => resolve());
-  });
-  if (currentTab.value === 0 && val === 'created') {
-    // Combine all child component Promises to indicate
-    // when page data load complete
-    Promise.all([
-      bmcManagerTablePromise,
-      chassisTablePromise,
-      dimmSlotTablePromise,
-      fansTablePromise,
-      powerSuppliesTablePromise,
-      processorsTablePromise,
-      serviceIndicatorPromise,
-      systemTablePromise,
-      assemblyTablePromise,
-      pcieSlotsTablePromise,
-      fabricAdaptersTablePromise,
-    ]).finally(() => {
-      endLoader();
-      isBusy.value = false;
-    });
-  } else if (currentTab.value === 0 && val === 'watched') {
-    // Combine all child component Promises to indicate
-    // when page data load complete
-    Promise.all([
-      bmcManagerTablePromise,
-      dimmSlotTablePromise,
-      fansTablePromise,
-      powerSuppliesTablePromise,
-      processorsTablePromise,
-      systemTablePromise,
-      assemblyTablePromise,
-      pcieSlotsTablePromise,
-      fabricAdaptersTablePromise,
-    ]).finally(() => {
-      endLoader();
-      isBusy.value = false;
-    });
-  } else {
-    Promise.all([
-      fansTablePromise,
-      powerSuppliesTablePromise,
-      assemblyTablePromise,
-      pcieSlotsTablePromise,
-      fabricAdaptersTablePromise,
-    ]).finally(() => {
-      endLoader();
-      isBusy.value = false;
-    });
-  }
-}
 function currentTabUpdate(index) {
   currentTab.value = index;
 }

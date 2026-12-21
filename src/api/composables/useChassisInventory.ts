@@ -76,6 +76,8 @@ export function useChassisInventory() {
   const {
     data: chassisRaw,
     isLoading,
+    isFetching,
+    isError,
     refetch,
   } = useRedfishCollection<RawChassis>(COLLECTION_PATH, {
     queryConfig: RedfishQueryPresets.inventory,
@@ -159,5 +161,12 @@ export function useChassisInventory() {
     }
   };
 
-  return { chassis, isLoading, refetch, updateIdentifyLed };
+  return {
+    chassis,
+    isLoading,
+    isFetching,
+    isError,
+    refetch,
+    updateIdentifyLed,
+  };
 }

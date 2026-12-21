@@ -98,8 +98,7 @@
 import InfoTooltip from '@/components/Global/InfoTooltip.vue';
 import PageSection from '@/components/Global/PageSection.vue';
 import stores from '../../../store';
-import { ref, computed, watch, onBeforeMount } from 'vue';
-import eventBus from '@/eventBus';
+import { ref, computed, watch } from 'vue';
 import useToast from '@/components/Composables/useToastComposable';
 import { serverStateMapper } from '../../../store/modules/GlobalStore';
 import { useSystem } from '@/api/composables/useSystem';
@@ -115,10 +114,6 @@ const {
 } = useSystem();
 
 const isLampTestEditable = ref(true);
-
-onBeforeMount(() => {
-  eventBus.emit('hardware-status-service-complete');
-});
 
 const systems = computed(() => systemList.value[0] ?? {});
 

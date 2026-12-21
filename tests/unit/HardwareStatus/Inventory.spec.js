@@ -12,12 +12,20 @@ import Inventory from '@/views/HardwareStatus/Inventory/Inventory.vue';
 
 const startLoaderMock = vi.fn();
 const endLoaderMock = vi.fn();
+const hideLoaderMock = vi.fn();
 
 vi.mock('@/components/Composables/useLoadingBarComposable', () => ({
   default: () => ({
     startLoader: startLoaderMock,
     endLoader: endLoaderMock,
+    hideLoader: hideLoaderMock,
   }),
+}));
+
+vi.mock('@/main', () => ({
+  queryClient: {
+    invalidateQueries: vi.fn(),
+  },
 }));
 
 vi.mock('@/components/Composables/useJumpLinkComposable', () => ({
@@ -29,8 +37,52 @@ vi.mock('@/components/Composables/useJumpLinkComposable', () => ({
 vi.mock('@/api/composables/useInventory', () => ({
   useInventory: vi.fn(),
 }));
+vi.mock('@/api/composables/useChassisInventory', () => ({
+  useChassisInventory: vi.fn(),
+}));
+vi.mock('@/api/composables/useSystem', () => ({
+  useSystem: vi.fn(),
+}));
+vi.mock('@/api/composables/useBmc', () => ({
+  useBmc: vi.fn(),
+}));
+vi.mock('@/api/composables/useDimms', () => ({
+  useDimms: vi.fn(),
+}));
+vi.mock('@/api/composables/useProcessors', () => ({
+  useProcessors: vi.fn(),
+}));
+vi.mock('@/api/composables/useFans', () => ({
+  useFans: vi.fn(),
+}));
+vi.mock('@/api/composables/usePowerSupplies', () => ({
+  usePowerSupplies: vi.fn(),
+}));
+vi.mock('@/api/composables/useAssembly', () => ({
+  useAssembly: vi.fn(),
+}));
+vi.mock('@/api/composables/usePcieSlots', () => ({
+  usePcieSlots: vi.fn(),
+}));
+vi.mock('@/api/composables/useFabricAdapters', () => ({
+  useFabricAdapters: vi.fn(),
+}));
+vi.mock('@/api/composables/useSystemInfo', () => ({
+  useSystemInfo: vi.fn(),
+}));
 
 import { useInventory } from '@/api/composables/useInventory';
+import { useChassisInventory } from '@/api/composables/useChassisInventory';
+import { useSystem } from '@/api/composables/useSystem';
+import { useBmc } from '@/api/composables/useBmc';
+import { useDimms } from '@/api/composables/useDimms';
+import { useProcessors } from '@/api/composables/useProcessors';
+import { useFans } from '@/api/composables/useFans';
+import { usePowerSupplies } from '@/api/composables/usePowerSupplies';
+import { useAssembly } from '@/api/composables/useAssembly';
+import { usePcieSlots } from '@/api/composables/usePcieSlots';
+import { useFabricAdapters } from '@/api/composables/useFabricAdapters';
+import { useSystemInfo } from '@/api/composables/useSystemInfo';
 
 // ---------------------------------------------------------------------------
 // Fixtures
@@ -61,9 +113,10 @@ const MOCK_CHASSIS = [
   }),
 ];
 
-const makeHook = (overrides = {}) => ({
-  chassis: ref([]),
+const makeGenericHook = (overrides = {}) => ({
   isLoading: ref(false),
+  isFetching: ref(false),
+  isError: ref(false),
   refetch: vi.fn().mockResolvedValue(undefined),
   ...overrides,
 });
@@ -72,12 +125,74 @@ const makeHook = (overrides = {}) => ({
 // Mount helper
 // ---------------------------------------------------------------------------
 
+function setupDefaultMocks(hookOverrides = {}) {
+  useInventory.mockReturnValue({
+    chassis: ref([]),
+    ...makeGenericHook(),
+    ...(hookOverrides.inventory || hookOverrides),
+  });
+  useChassisInventory.mockReturnValue({
+    chassis: ref([]),
+    ...makeGenericHook(),
+    ...hookOverrides.chassisInventory,
+  });
+  useSystem.mockReturnValue({
+    systems: ref([]),
+    ...makeGenericHook(),
+    ...hookOverrides.system,
+  });
+  useBmc.mockReturnValue({
+    bmc: ref(null),
+    ...makeGenericHook(),
+    ...hookOverrides.bmc,
+  });
+  useDimms.mockReturnValue({
+    dimms: ref([]),
+    ...makeGenericHook(),
+    ...hookOverrides.dimms,
+  });
+  useProcessors.mockReturnValue({
+    processors: ref([]),
+    ...makeGenericHook(),
+    ...hookOverrides.processors,
+  });
+  useFans.mockReturnValue({
+    fans: ref([]),
+    ...makeGenericHook(),
+    ...hookOverrides.fans,
+  });
+  usePowerSupplies.mockReturnValue({
+    powerSupplies: ref([]),
+    ...makeGenericHook(),
+    ...hookOverrides.powerSupplies,
+  });
+  useAssembly.mockReturnValue({
+    assemblies: ref([]),
+    ...makeGenericHook(),
+    ...hookOverrides.assembly,
+  });
+  usePcieSlots.mockReturnValue({
+    pcieSlots: ref([]),
+    ...makeGenericHook(),
+    ...hookOverrides.pcieSlots,
+  });
+  useFabricAdapters.mockReturnValue({
+    fabricAdapters: ref([]),
+    ...makeGenericHook(),
+    ...hookOverrides.fabricAdapters,
+  });
+  useSystemInfo.mockReturnValue({
+    serverStatus: ref('on'),
+    ...hookOverrides.systemInfo,
+  });
+}
+
 function mountInventory(hookOverrides = {}) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
 
-  useInventory.mockReturnValue(makeHook(hookOverrides));
+  setupDefaultMocks(hookOverrides);
 
   const pinia = createPinia();
   setActivePinia(pinia);
@@ -154,27 +269,31 @@ describe('Inventory.vue', () => {
 
   it('renders the tabs container', () => {
     const wrapper = mountInventory();
-    // BTabs is stubbed, so check if the stub is rendered
     expect(wrapper.text()).toBeDefined();
   });
 
-  // ── Loading state ──────────────────────────────────────────────────────────
+  // ── Loading state via usePageLoadingBar ─────────────────────────────────────
 
-  it('calls startLoader on mount', () => {
-    mountInventory();
+  it('calls startLoader when queries are fetching on mount', () => {
+    mountInventory({ isFetching: ref(true) });
     expect(startLoaderMock).toHaveBeenCalled();
   });
 
-  it('calls refetch (fetchChassis) on mount', () => {
-    const refetch = vi.fn().mockResolvedValue(undefined);
-    mountInventory({ refetch });
-    expect(refetch).toHaveBeenCalled();
-  });
-
-  it('isBusy is set to true when loading begins', async () => {
-    const wrapper = mountInventory();
+  it('isBusy is true when any inventory query is fetching', async () => {
+    const isFetching = ref(true);
+    const wrapper = mountInventory({ isFetching });
     await nextTick();
     expect(wrapper.vm.isBusy).toBe(true);
+  });
+
+  it('ends loader when all queries finish fetching', async () => {
+    const isFetching = ref(true);
+    mountInventory({ isFetching });
+    expect(startLoaderMock).toHaveBeenCalled();
+
+    isFetching.value = false;
+    await nextTick();
+    expect(endLoaderMock).toHaveBeenCalled();
   });
 
   // ── Chassis data ────────────────────────────────────────────────────────────
@@ -216,33 +335,34 @@ describe('Inventory.vue', () => {
   // ── Server power state ──────────────────────────────────────────────────────
 
   it('isPoweredOff is false when serverStatus is not "off"', async () => {
-    const wrapper = mountInventory();
+    const wrapper = mountInventory({ systemInfo: { serverStatus: ref('on') } });
     await nextTick();
-    // With fresh Pinia, serverStatus from GlobalStore defaults to 'unreachable'
     expect(wrapper.vm.isPoweredOff).toBe(false);
   });
 
-  // ── useInventory composable integration ──────────────────────────────────────
+  it('isPoweredOff is true when serverStatus is "off"', async () => {
+    const wrapper = mountInventory({
+      systemInfo: { serverStatus: ref('off') },
+    });
+    await nextTick();
+    expect(wrapper.vm.isPoweredOff).toBe(true);
+  });
 
-  it('calls useInventory composable on mount', () => {
+  // ── Composables integration ─────────────────────────────────────────────────
+
+  it('calls inventory composables on mount', () => {
     mountInventory();
     expect(useInventory).toHaveBeenCalled();
-  });
-
-  it('uses chassis from composable', async () => {
-    const mockChassis = ref(MOCK_CHASSIS);
-    mountInventory({ chassis: mockChassis });
-    await nextTick();
-    expect(useInventory).toHaveBeenCalled();
-  });
-
-  it('handles chassis loading state', async () => {
-    const isLoading = ref(true);
-    const refetch = vi.fn().mockResolvedValue(undefined);
-    mountInventory({ isLoading, refetch });
-    await nextTick();
-    expect(startLoaderMock).toHaveBeenCalled();
-    expect(refetch).toHaveBeenCalled();
+    expect(useChassisInventory).toHaveBeenCalled();
+    expect(useSystem).toHaveBeenCalled();
+    expect(useBmc).toHaveBeenCalled();
+    expect(useDimms).toHaveBeenCalled();
+    expect(useProcessors).toHaveBeenCalled();
+    expect(useFans).toHaveBeenCalled();
+    expect(usePowerSupplies).toHaveBeenCalled();
+    expect(useAssembly).toHaveBeenCalled();
+    expect(usePcieSlots).toHaveBeenCalled();
+    expect(useFabricAdapters).toHaveBeenCalled();
   });
 
   // ── Tab structure ──────────────────────────────────────────────────────────
@@ -252,7 +372,6 @@ describe('Inventory.vue', () => {
     await nextTick();
     wrapper.vm.currentTab = 0;
     await nextTick();
-    // Component shows/hides based on currentTab value
     expect(wrapper.vm.currentTab).toBe(0);
   });
 
@@ -262,14 +381,5 @@ describe('Inventory.vue', () => {
     wrapper.vm.currentTab = 1;
     await nextTick();
     expect(wrapper.vm.currentTab).toBe(1);
-  });
-
-  // ── Event emission ──────────────────────────────────────────────────────────
-
-  it('getAllInfo is called on mount', async () => {
-    const wrapper = mountInventory();
-    await nextTick();
-    // getAllInfo is called in onBeforeMount
-    expect(startLoaderMock).toHaveBeenCalled();
   });
 });

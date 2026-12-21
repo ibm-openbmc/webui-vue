@@ -123,7 +123,7 @@
         </b-container>
       </template>
       <template #empty>
-        <span v-if="isBusy">
+        <span v-if="bmcLoading">
           {{ $t('global.table.loading') }}
         </span>
         <span v-else>
@@ -138,10 +138,9 @@
 import PageSection from '@/components/Global/PageSection.vue';
 import InfoTooltip from '@/components/Global/InfoTooltip.vue';
 import IconChevron from '@carbon/icons-vue/es/chevron--down/20';
-import { reactive, ref, computed, onBeforeMount, watch, nextTick } from 'vue';
+import { reactive, computed, watch, nextTick } from 'vue';
 import useDataFormatterGlobal from '../../../components/Composables/useDataFormatterGlobal';
 import useTableRowExpandComposable from '../../../components/Composables/useTableRowExpandComposable';
-import eventBus from '@/eventBus';
 import { useI18n } from 'vue-i18n';
 import useToast from '@/components/Composables/useToastComposable';
 import { useBmc } from '@/api/composables/useBmc';
@@ -152,8 +151,6 @@ const { dataFormatter, statusIconValue } = useDataFormatterGlobal();
 const { t } = useI18n();
 
 const { bmc, isLoading: bmcLoading, updateIdentifyLed } = useBmc();
-
-const isBusy = ref(false);
 
 const fields = reactive([
   {
@@ -200,12 +197,6 @@ const fields = reactive([
     tdAttr: { scope: null },
   },
 ]);
-
-onBeforeMount(() => {
-  isBusy.value = true;
-  eventBus.emit('hardware-status-bmc-manager-complete');
-  isBusy.value = false;
-});
 
 const items = computed(() => (bmc.value ? [bmc.value] : []));
 

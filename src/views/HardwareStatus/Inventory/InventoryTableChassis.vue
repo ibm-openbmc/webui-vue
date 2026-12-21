@@ -107,7 +107,7 @@
         </b-container>
       </template>
       <template #empty>
-        <span v-if="isBusy">
+        <span v-if="chassisLoading">
           {{ $t('global.table.loading') }}
         </span>
         <span v-else>
@@ -124,15 +124,13 @@ import IconChevron from '@carbon/icons-vue/es/chevron--down/20';
 import InfoTooltip from '@/components/Global/InfoTooltip.vue';
 import useDataFormatterGlobal from '../../../components/Composables/useDataFormatterGlobal';
 import useTableRowExpandComposable from '../../../components/Composables/useTableRowExpandComposable';
-import { reactive, ref, computed, onBeforeMount, watch, nextTick } from 'vue';
+import { reactive, watch, nextTick } from 'vue';
 import { useI18n } from 'vue-i18n';
-import eventBus from '@/eventBus';
 import useToast from '@/components/Composables/useToastComposable';
 import { useChassisInventory } from '@/api/composables/useChassisInventory';
 
 const { successToast, errorToast } = useToast();
 const { t } = useI18n();
-const isBusy = ref(false);
 const { dataFormatter, statusIconValue } = useDataFormatterGlobal();
 const { expandRowLabel, toggleRow } = useTableRowExpandComposable();
 
@@ -188,12 +186,6 @@ const fields = reactive([
     tdAttr: { scope: null },
   },
 ]);
-
-onBeforeMount(() => {
-  isBusy.value = true;
-  isBusy.value = false;
-  eventBus.emit('hardware-status-chassis-complete');
-});
 
 watch(
   () => chassis,

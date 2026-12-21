@@ -148,7 +148,7 @@
         </BContainer>
       </template>
       <template #empty>
-        <span v-if="isBusy">
+        <span v-if="assemblyLoading">
           {{ $t('global.table.loading') }}
         </span>
         <span v-else-if="searchFilterInput">
@@ -167,14 +167,13 @@ import PageSection from '@/components/Global/PageSection.vue';
 import TableCellCount from '@/components/Global/TableCellCount.vue';
 import InfoTooltip from '@/components/Global/InfoTooltip.vue';
 import IconChevron from '@carbon/icons-vue/es/chevron--down/20';
-import { reactive, ref, computed, watch, onBeforeMount, nextTick } from 'vue';
+import { reactive, ref, computed, watch, nextTick } from 'vue';
 import { useI18n } from 'vue-i18n';
 import useDataFormatterGlobal from '../../../components/Composables/useDataFormatterGlobal';
 import useTableRowExpandComposable from '../../../components/Composables/useTableRowExpandComposable';
 import useToast from '@/components/Composables/useToastComposable';
 import useSearchFilterComposable from '../../../components/Composables/useSearchFilterComposable';
-import stores from '../../../store';
-import eventBus from '@/eventBus';
+import { useSystemInfo } from '@/api/composables/useSystemInfo';
 import { useAssembly } from '@/api/composables/useAssembly';
 
 const props = defineProps({
@@ -191,14 +190,12 @@ const { dataFormatter, statusIconValue } = useDataFormatterGlobal();
 const { expandRowLabel, toggleRow } = useTableRowExpandComposable();
 const { t } = useI18n();
 
-const globalStore = stores.GlobalStore();
+const { serverStatus: hostStatus } = useSystemInfo();
 const {
   assemblies,
   isLoading: assemblyLoading,
   updateIdentifyLed,
-} = useAssembly();
-
-const isBusy = ref(false);
+} = useAssembly(() => props.chassis);
 const searchTotalFilteredRows = ref(0);
 
 const fields = reactive([
@@ -252,12 +249,6 @@ const fields = reactive([
   },
 ]);
 
-onBeforeMount(() => {
-  isBusy.value = true;
-  eventBus.emit('hardware-status-assembly-complete');
-  isBusy.value = false;
-});
-
 const items = computed(() => assemblies.value ?? []);
 
 const filteredRows = computed(() => {
@@ -269,7 +260,7 @@ const filteredRows = computed(() => {
 const serverStatus = computed(() => {
   if (props.chassis.endsWith('chassis')) {
     return false;
-  } else if (globalStore.serverStatusGetter !== 'on') {
+  } else if (hostStatus.value !== 'on') {
     return true;
   } else {
     return false;
@@ -277,7 +268,7 @@ const serverStatus = computed(() => {
 });
 
 const isPoweredOff = computed(() => {
-  if (globalStore.serverStatusGetter === 'off') {
+  if (hostStatus.value === 'off') {
     return true;
   } else {
     return false;
