@@ -146,7 +146,7 @@
         </b-container>
       </template>
       <template #empty>
-        <span v-if="isBusy || faLoading">
+        <span v-if="faLoading">
           {{ $t('global.table.loading') }}
         </span>
         <span v-else-if="searchFilterInput">
@@ -169,9 +169,8 @@ import useTableRowExpandComposable from '../../../components/Composables/useTabl
 import useDataFormatterGlobal from '../../../components/Composables/useDataFormatterGlobal';
 import useSearchFilterComposable from '../../../components/Composables/useSearchFilterComposable';
 import { useI18n } from 'vue-i18n';
-import { reactive, ref, computed, watch, onBeforeMount, nextTick } from 'vue';
+import { reactive, ref, computed, watch, nextTick } from 'vue';
 import { useSystemInfo } from '@/api/composables/useSystemInfo';
-import eventBus from '@/eventBus';
 import useToast from '@/components/Composables/useToastComposable';
 import { useFabricAdapters } from '@/api/composables/useFabricAdapters';
 
@@ -197,7 +196,6 @@ const {
 } = useFabricAdapters(() => props.chassis);
 const { expandRowLabel } = useTableRowExpandComposable();
 
-const isBusy = ref(false);
 const searchTotalFilteredRows = ref(0);
 const fields = reactive([
   {
@@ -250,12 +248,6 @@ const fields = reactive([
     tdAttr: { scope: null },
   },
 ]);
-
-onBeforeMount(() => {
-  isBusy.value = true;
-  eventBus.emit('hardware-status-fabric-adapters-complete');
-  isBusy.value = false;
-});
 
 const filteredRows = computed(() => {
   return searchFilterInput.value

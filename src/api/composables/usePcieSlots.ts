@@ -53,6 +53,8 @@ export function usePcieSlots(
   const {
     data: pcieSlotsContainersRaw,
     isLoading,
+    isFetching,
+    isError,
     refetch,
   } = useAllSubResources<RawPcieSlots>(PARENT_PATH, SUB_KEY, {
     queryConfig: RedfishQueryPresets.inventory,
@@ -136,5 +138,12 @@ export function usePcieSlots(
     }
   };
 
-  return { pcieSlots, isLoading, refetch, updateIdentifyLed };
+  return {
+    pcieSlots,
+    isLoading,
+    isFetching,
+    isError,
+    refetch,
+    updateIdentifyLed,
+  };
 }

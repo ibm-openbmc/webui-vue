@@ -159,7 +159,7 @@
         </b-container>
       </template>
       <template #empty>
-        <span v-if="isBusy || psLoading">
+        <span v-if="psLoading">
           {{ $t('global.table.loading') }}
         </span>
         <span v-else-if="searchFilterInput">
@@ -182,10 +182,9 @@ import InfoTooltip from '@/components/Global/InfoTooltip.vue';
 import Search from '@/components/Global/Search.vue';
 import useTableRowExpandComposable from '../../../components/Composables/useTableRowExpandComposable';
 import useSearchFilterComposable from '../../../components/Composables/useSearchFilterComposable';
-import { ref, reactive, computed, watch, onBeforeMount, nextTick } from 'vue';
+import { ref, reactive, computed, watch, nextTick } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useSystemInfo } from '@/api/composables/useSystemInfo';
-import eventBus from '@/eventBus';
 import useToast from '@/components/Composables/useToastComposable';
 import { BFormCheckbox } from 'bootstrap-vue-next';
 import { usePowerSupplies } from '@/api/composables/usePowerSupplies';
@@ -212,7 +211,6 @@ const {
 } = usePowerSupplies(() => props.chassis);
 const { serverStatus: hostStatus } = useSystemInfo();
 
-const isBusy = ref(false);
 const fields = reactive([
   {
     key: 'expandRow',
@@ -270,12 +268,6 @@ const filteredRows = computed(() => {
   return searchFilterInput.value
     ? searchTotalFilteredRows.value
     : powerSupplies.value.length;
-});
-
-onBeforeMount(() => {
-  isBusy.value = true;
-  isBusy.value = false;
-  eventBus.emit('hardware-status-power-supplies-complete');
 });
 
 const serverStatus = computed(() => {

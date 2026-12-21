@@ -88,6 +88,8 @@ export function useFans(chassisUri?: MaybeRefOrGetter<string | undefined>) {
   const {
     data: fansRaw,
     isLoading,
+    isFetching,
+    isError,
     refetch,
   } = useAllSubResources<RawFan>(PARENT_PATH, SUB_KEY, {
     queryConfig: RedfishQueryPresets.inventory,
@@ -177,5 +179,12 @@ export function useFans(chassisUri?: MaybeRefOrGetter<string | undefined>) {
     }
   };
 
-  return { fans, isLoading, refetch, updateIdentifyLed };
+  return {
+    fans,
+    isLoading,
+    isFetching,
+    isError,
+    refetch,
+    updateIdentifyLed,
+  };
 }

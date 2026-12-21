@@ -74,7 +74,7 @@
         </b-container>
       </template>
       <template #empty>
-        <span v-if="isBusy || pcieSlotsLoading">
+        <span v-if="pcieSlotsLoading">
           {{ $t('global.table.loading') }}
         </span>
         <span v-else-if="searchFilterInput">
@@ -91,12 +91,11 @@
 <script setup>
 import PageSection from '@/components/Global/PageSection.vue';
 import TableCellCount from '@/components/Global/TableCellCount.vue';
-import { reactive, ref, computed, watch, onBeforeMount, nextTick } from 'vue';
+import { reactive, ref, computed, watch, nextTick } from 'vue';
 
 import InfoTooltip from '@/components/Global/InfoTooltip.vue';
 import useSearchFilterComposable from '../../../components/Composables/useSearchFilterComposable';
 import { useSystemInfo } from '@/api/composables/useSystemInfo';
-import eventBus from '@/eventBus';
 import useToast from '@/components/Composables/useToastComposable';
 import { useI18n } from 'vue-i18n';
 import useDataFormatterGlobal from '../../../components/Composables/useDataFormatterGlobal';
@@ -124,7 +123,6 @@ const {
 const { serverStatus: hostStatus } = useSystemInfo();
 
 const searchTotalFilteredRows = ref(0);
-const isBusy = ref(false);
 const slotListLength = ref(0);
 
 const fields = reactive([
@@ -153,12 +151,6 @@ const fields = reactive([
     tdAttr: { scope: null },
   },
 ]);
-
-onBeforeMount(() => {
-  isBusy.value = true;
-  eventBus.emit('hardware-status-pcie-slots-complete');
-  isBusy.value = false;
-});
 
 const filteredRows = computed(() => {
   return searchFilterInput.value

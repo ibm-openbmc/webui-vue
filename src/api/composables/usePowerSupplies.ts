@@ -96,6 +96,8 @@ export function usePowerSupplies(
   const {
     data: powerSuppliesRaw,
     isLoading,
+    isFetching,
+    isError,
     refetch,
   } = useAllSubResources<RawPowerSupply>(PARENT_PATH, SUB_KEY, {
     queryConfig: RedfishQueryPresets.inventory,
@@ -185,5 +187,12 @@ export function usePowerSupplies(
     }
   };
 
-  return { powerSupplies, isLoading, refetch, updateIdentifyLed };
+  return {
+    powerSupplies,
+    isLoading,
+    isFetching,
+    isError,
+    refetch,
+    updateIdentifyLed,
+  };
 }

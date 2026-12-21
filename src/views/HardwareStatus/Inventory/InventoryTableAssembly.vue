@@ -148,7 +148,7 @@
         </BContainer>
       </template>
       <template #empty>
-        <span v-if="isBusy || assemblyLoading">
+        <span v-if="assemblyLoading">
           {{ $t('global.table.loading') }}
         </span>
         <span v-else-if="searchFilterInput">
@@ -167,14 +167,13 @@ import PageSection from '@/components/Global/PageSection.vue';
 import TableCellCount from '@/components/Global/TableCellCount.vue';
 import InfoTooltip from '@/components/Global/InfoTooltip.vue';
 import IconChevron from '@carbon/icons-vue/es/chevron--down/20';
-import { reactive, ref, computed, watch, onBeforeMount, nextTick } from 'vue';
+import { reactive, ref, computed, watch, nextTick } from 'vue';
 import { useI18n } from 'vue-i18n';
 import useDataFormatterGlobal from '../../../components/Composables/useDataFormatterGlobal';
 import useTableRowExpandComposable from '../../../components/Composables/useTableRowExpandComposable';
 import useToast from '@/components/Composables/useToastComposable';
 import useSearchFilterComposable from '../../../components/Composables/useSearchFilterComposable';
 import { useSystemInfo } from '@/api/composables/useSystemInfo';
-import eventBus from '@/eventBus';
 import { useAssembly } from '@/api/composables/useAssembly';
 
 const props = defineProps({
@@ -197,8 +196,6 @@ const {
   isLoading: assemblyLoading,
   updateIdentifyLed,
 } = useAssembly(() => props.chassis);
-
-const isBusy = ref(false);
 const searchTotalFilteredRows = ref(0);
 
 const fields = reactive([
@@ -251,12 +248,6 @@ const fields = reactive([
     tdAttr: { scope: null },
   },
 ]);
-
-onBeforeMount(() => {
-  isBusy.value = true;
-  eventBus.emit('hardware-status-assembly-complete');
-  isBusy.value = false;
-});
 
 const items = computed(() => assemblies.value ?? []);
 

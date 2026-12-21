@@ -101,23 +101,33 @@ export function useFabricAdapters(chassisUri: MaybeRefOrGetter<string>) {
   const {
     data: allFabricAdaptersRaw,
     isLoading: adaptersLoading,
+    isFetching: adaptersFetching,
+    isError: adaptersError,
     refetch,
   } = useRedfishCollection<RawFabricAdapter>(COLLECTION_PATH, {
     queryConfig: RedfishQueryPresets.inventory,
   });
 
   // PCIeSlots of the selected chassis only (same lookup as the PCIe slots table)
-  const { data: pcieSlotsRaw, isLoading: slotsLoading } =
-    useAllSubResources<RawPcieSlotsContainer>(
-      '/redfish/v1/Chassis',
-      'PCIeSlots',
-      {
-        queryConfig: RedfishQueryPresets.inventory,
-        parentUri: chassisPath,
-      },
-    );
+  const {
+    data: pcieSlotsRaw,
+    isLoading: slotsLoading,
+    isFetching: slotsFetching,
+    isError: slotsError,
+  } = useAllSubResources<RawPcieSlotsContainer>(
+    '/redfish/v1/Chassis',
+    'PCIeSlots',
+    {
+      queryConfig: RedfishQueryPresets.inventory,
+      parentUri: chassisPath,
+    },
+  );
 
   const isLoading = computed(() => adaptersLoading.value || slotsLoading.value);
+  const isFetching = computed(
+    () => adaptersFetching.value || slotsFetching.value,
+  );
+  const isError = computed(() => adaptersError.value || slotsError.value);
 
   const fabricAdaptersRaw = computed(() => {
     const adapters = allFabricAdaptersRaw.value;
@@ -220,5 +230,12 @@ export function useFabricAdapters(chassisUri: MaybeRefOrGetter<string>) {
     }
   };
 
-  return { fabricAdapters, isLoading, refetch, updateIdentifyLed };
+  return {
+    fabricAdapters,
+    isLoading,
+    isFetching,
+    isError,
+    refetch,
+    updateIdentifyLed,
+  };
 }

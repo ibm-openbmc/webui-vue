@@ -186,6 +186,8 @@ export function useAssembly(chassisUri: MaybeRefOrGetter<string>) {
   return {
     assemblies,
     isLoading: assemblyQuery.isLoading,
+    isFetching: assemblyQuery.isFetching,
+    isError: assemblyQuery.isError,
     refetch: assemblyQuery.refetch,
     updateIdentifyLed,
   };

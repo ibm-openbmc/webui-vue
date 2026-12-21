@@ -92,6 +92,8 @@ export function useProcessors() {
   const {
     data: processorsRaw,
     isLoading,
+    isFetching,
+    isError,
     refetch,
   } = useRedfishCollection<RawProcessor>(COLLECTION_PATH, {
     queryConfig: RedfishQueryPresets.inventory,
@@ -175,5 +177,12 @@ export function useProcessors() {
     }
   };
 
-  return { processors, isLoading, refetch, updateIdentifyLed };
+  return {
+    processors,
+    isLoading,
+    isFetching,
+    isError,
+    refetch,
+    updateIdentifyLed,
+  };
 }

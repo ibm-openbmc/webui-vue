@@ -154,7 +154,7 @@
         </b-container>
       </template>
       <template #empty>
-        <span v-if="isBusy || fansLoading">
+        <span v-if="fansLoading">
           {{ $t('global.table.loading') }}
         </span>
         <span v-else-if="searchFilterInput">
@@ -174,11 +174,10 @@ import IconChevron from '@carbon/icons-vue/es/chevron--down/20';
 import TableCellCount from '@/components/Global/TableCellCount.vue';
 import InfoTooltip from '@/components/Global/InfoTooltip.vue';
 import Search from '@/components/Global/Search.vue';
-import { reactive, ref, computed, watch, onBeforeMount, nextTick } from 'vue';
+import { reactive, ref, computed, watch, nextTick } from 'vue';
 import useSearchFilterComposable from '../../../components/Composables/useSearchFilterComposable';
 import useTableRowExpandComposable from '../../../components/Composables/useTableRowExpandComposable';
 import { useSystemInfo } from '@/api/composables/useSystemInfo';
-import eventBus from '@/eventBus';
 import useToast from '@/components/Composables/useToastComposable';
 import { useI18n } from 'vue-i18n';
 import useDataFormatterGlobal from '../../../components/Composables/useDataFormatterGlobal';
@@ -206,7 +205,6 @@ const {
 } = useFans(() => props.chassis);
 const { serverStatus: hostStatus } = useSystemInfo();
 
-const isBusy = ref(false);
 const searchTotalFilteredRows = ref(0);
 
 const fields = reactive([
@@ -260,12 +258,6 @@ const fields = reactive([
     tdAttr: { scope: null },
   },
 ]);
-
-onBeforeMount(() => {
-  isBusy.value = true;
-  isBusy.value = false;
-  eventBus.emit('hardware-status-fans-complete');
-});
 
 const filteredRows = computed(() => {
   return searchFilterInput.value
