@@ -371,9 +371,6 @@ const updateDumpInfo = (selectedDumpTypeVal) => {
 };
 eventBus.on('updateDumpInfo', updateDumpInfo);
 const formatSize = (bytes) => {
-  if (!bytes || bytes <= 0) {
-    return '0 bytes';
-  }
   if (bytes >= 999950000) {
     return `${parseFloat((bytes / 1000000000).toFixed(1))} GB`;
   }
