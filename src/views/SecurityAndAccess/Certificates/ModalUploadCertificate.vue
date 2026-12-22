@@ -132,6 +132,9 @@ const props = defineProps({
 const modal = ref(false);
 eventBus.on('upload-certificate', () => {
   v$.value.form.file.$reset();
+  if (!form.value.certificateType && certificateOptions.value.length) {
+    form.value.certificateType = certificateOptions.value[0].value;
+  }
   modal.value = true;
 });
 const form = ref({
