@@ -304,8 +304,6 @@
     <BModal
       v-model="pelModalOpen"
       :title="$t('pageEventLogs.pelInfoTitle', { id: pelId })"
-      ok-only
-      :ok-title="$t('global.action.close')"
       size="xl"
       scrollable
     >
@@ -319,6 +317,20 @@
         {{ $t('pageEventLogs.emptyAdditionalData') }}
       </alert>
       <pre v-else class="mb-0">{{ pelInfo }}</pre>
+      <template #footer="{ close }">
+        <BButton variant="secondary" :disabled="!pelInfo" @click="copyPelInfo">
+          <icon-checkmark v-if="pelInfoCopied" />
+          <icon-copy v-else />
+          {{
+            pelInfoCopied
+              ? $t('global.status.copied')
+              : $t('global.action.copy')
+          }}
+        </BButton>
+        <BButton variant="primary" @click="close()">
+          {{ $t('global.action.close') }}
+        </BButton>
+      </template>
     </BModal>
     <BModal
       v-model="openModal"
@@ -341,6 +353,8 @@ import IconTrashcan from '@carbon/icons-vue/es/trash-can/20';
 import IconChevron from '@carbon/icons-vue/es/chevron--down/20';
 import IconDownload from '@carbon/icons-vue/es/download/20';
 import IconView from '@carbon/icons-vue/es/view/20';
+import IconCopy from '@carbon/icons-vue/es/copy/20';
+import IconCheckmark from '@carbon/icons-vue/es/checkmark/20';
 
 import Alert from '@/components/Global/Alert.vue';
 import PageTitle from '@/components/Global/PageTitle.vue';
@@ -381,6 +395,8 @@ export default {
     IconChevron,
     IconDownload,
     IconView,
+    IconCopy,
+    IconCheckmark,
     InfoTooltip,
     PageTitle,
     Search,
@@ -516,6 +532,7 @@ export default {
       pelModalOpen: false,
       pelInfo: '',
       pelId: '',
+      pelInfoCopied: false,
       pelLoading: false,
       pelError: false,
       pelCache: {},
@@ -885,6 +902,7 @@ export default {
         this.pelId = id;
         this.pelModalOpen = true;
         this.pelError = false;
+        this.pelInfoCopied = false;
         this.pelInfo = '';
         if (this.pelCache[uri] !== undefined) {
           this.pelInfo = this.pelCache[uri];
