@@ -48,15 +48,19 @@ const authenticationStore = stores.AuthenticationStore();
 
 if (authenticationStore.isLoggedIn) initWebSocket();
 
+// Defined outside the $filters object so that filters keep working when they
+// are detached from it (e.g. `const formatTime = proxy.$filters.formatTime`).
+const shortTimeZone = (value) => {
+  const longTZ = value
+    .toString()
+    .match(/\((.*)\)/)
+    .pop();
+  const regexNotUpper = /[*a-z ]/g;
+  return longTZ.replace(regexNotUpper, '');
+};
+
 app.config.globalProperties.$filters = {
-  shortTimeZone(value) {
-    const longTZ = value
-      .toString()
-      .match(/\((.*)\)/)
-      .pop();
-    const regexNotUpper = /[*a-z ]/g;
-    return longTZ.replace(regexNotUpper, '');
-  },
+  shortTimeZone,
   formatDate(value) {
     const isUtcDisplay = globalStore.isUtcDisplay;
 
@@ -81,7 +85,7 @@ app.config.globalProperties.$filters = {
         return `${value.toLocaleTimeString('default', timeOptions)} UTC`;
       }
       const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-      const shortTz = this.shortTimeZone(value);
+      const shortTz = shortTimeZone(value);
       const pattern = `HH:mm:ss ('${shortTz}' O)`;
       return format(value, pattern, { timezone }).replace('GMT', 'UTC');
     }
