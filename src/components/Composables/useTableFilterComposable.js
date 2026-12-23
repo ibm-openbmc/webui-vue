@@ -30,26 +30,53 @@ export default function useTableFilter() {
     propertyKey = 'date',
   ) => {
     if (!startDate && !endDate) return tableData;
-    let startDateInMs = startDate ? startDate.getTime() : 0;
-    let endDateInMs = endDate ? endDate.getTime() : Number.POSITIVE_INFINITY;
 
     const isUtcDisplay = globalStore.getIsUtcDisplay;
 
-    //Offset preference selected
-    if (!isUtcDisplay) {
-      startDateInMs = startDate
-        ? startDate.getTime() + startDate.getTimezoneOffset() * 60000
-        : 0;
-      endDateInMs = endDate
-        ? endDate.getTime() + endDate.getTimezoneOffset() * 60000
-        : Number.POSITIVE_INFINITY;
+    let startDateInMs = 0;
+    let endDateInMs = Number.POSITIVE_INFINITY;
+
+    if (isUtcDisplay) {
+      if (startDate) {
+        startDateInMs = Date.UTC(
+          startDate.getFullYear(),
+          startDate.getMonth(),
+          startDate.getDate(),
+          0,
+          0,
+          0,
+          0,
+        );
+      }
+      if (endDate) {
+        endDateInMs = Date.UTC(
+          endDate.getFullYear(),
+          endDate.getMonth(),
+          endDate.getDate(),
+          23,
+          59,
+          59,
+          999,
+        );
+      }
+    } else {
+      if (startDate) {
+        const start = new Date(startDate);
+        start.setHours(0, 0, 0, 0);
+        startDateInMs = start.getTime();
+      }
+      if (endDate) {
+        const end = new Date(endDate);
+        end.setHours(23, 59, 59, 999);
+        endDateInMs = end.getTime();
+      }
     }
 
     return tableData.filter((row) => {
       const date = row[propertyKey];
-      if (!(date instanceof Date)) return;
+      if (!(date instanceof Date)) return false;
       const dateInMs = date.getTime();
-      if (dateInMs >= startDateInMs && dateInMs <= endDateInMs) return row;
+      return dateInMs >= startDateInMs && dateInMs <= endDateInMs;
     });
   };
 
