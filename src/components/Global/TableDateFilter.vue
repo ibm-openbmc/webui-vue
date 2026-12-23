@@ -170,7 +170,9 @@ watch(toDate, (newVal) => {
   // Offset the end date to end of day to make sure all
   // entries from selected end date are included in filter
   if (newVal) {
-    offsetToDate.value = new Date(newVal).setUTCHours(23, 59, 59, 999);
+    const endOfDay = new Date(newVal);
+    endOfDay.setHours(23, 59, 59, 999);
+    offsetToDate.value = endOfDay;
   }
   emitChange();
 });
