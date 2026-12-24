@@ -182,7 +182,7 @@ describe('useNetwork', () => {
   beforeEach(() => {
     vi.clearAllMocks();
 
-    mockQueryClient = { invalidateQueries: vi.fn() };
+    mockQueryClient = { invalidateQueries: vi.fn(), setQueryData: vi.fn() };
     useQueryClient.mockReturnValue(mockQueryClient);
 
     mockSuccessToast = vi.fn();
@@ -526,12 +526,14 @@ describe('useNetwork', () => {
       );
     });
 
-    it('saveLLDPState (index 6): onError calls invalidateQueries for LLDP then errorToast', () => {
+    it('saveLLDPState (index 6): onError restores previous LLDP cache then errorToast', () => {
       const configs = getMutationConfigs();
-      configs[6].onError();
-      expect(mockQueryClient.invalidateQueries).toHaveBeenCalledWith({
-        queryKey: ['redfish', 'network', 'lldp'],
-      });
+      const previous = [{ lldpEnabled: true }];
+      configs[6].onError(new Error('fail'), false, { previous });
+      expect(mockQueryClient.setQueryData).toHaveBeenCalledWith(
+        ['redfish', 'network', 'lldp'],
+        previous,
+      );
       expect(mockErrorToast).toHaveBeenCalledWith(
         expect.stringContaining('pageNetwork.toast.errorSaveNetworkSettings'),
       );

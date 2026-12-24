@@ -106,6 +106,16 @@ export function useSystem() {
     { immediate: true },
   );
 
+  // The toggles' v-model mutates the local copy. A refetch returns
+  // structurally identical data, so the watch won't fire; reset explicitly.
+  const resetSystems = () => {
+    if (systemRaw.value) {
+      systems.value = [
+        { ...processSystem(systemRaw.value), toggleDetails: false },
+      ];
+    }
+  };
+
   // Shared helper to patch system and invalidate
   const patchSystem = async (payload: Record<string, any>) => {
     await api.patch('/redfish/v1/Systems/system', payload);
@@ -119,7 +129,10 @@ export function useSystem() {
         ? i18n.global.t('pageInventory.toast.successEnableIdentifyLed')
         : i18n.global.t('pageInventory.toast.successDisableIdentifyLed');
     },
-    onError: () => queryClient.invalidateQueries({ queryKey: QUERY_KEY }),
+    onError: () => {
+      resetSystems();
+      queryClient.invalidateQueries({ queryKey: QUERY_KEY });
+    },
   });
 
   const changeSystemAttentionLedMutation = useMutation({
@@ -138,7 +151,10 @@ export function useSystem() {
         );
       }
     },
-    onError: () => queryClient.invalidateQueries({ queryKey: QUERY_KEY }),
+    onError: () => {
+      resetSystems();
+      queryClient.invalidateQueries({ queryKey: QUERY_KEY });
+    },
   });
 
   const changeLampTestMutation = useMutation({
@@ -148,7 +164,10 @@ export function useSystem() {
         return i18n.global.t('pageInventory.toast.successEnableLampTest');
       }
     },
-    onError: () => queryClient.invalidateQueries({ queryKey: QUERY_KEY }),
+    onError: () => {
+      resetSystems();
+      queryClient.invalidateQueries({ queryKey: QUERY_KEY });
+    },
   });
 
   const changeIdentifyLedState = async (ledState: boolean): Promise<string> => {

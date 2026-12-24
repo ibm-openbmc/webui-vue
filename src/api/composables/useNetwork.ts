@@ -254,6 +254,32 @@ export function useNetwork() {
     }, 15000);
   }
 
+  // ── Optimistic update helpers ────────────────────────────────────────────────
+  // The toggles bind to values derived from the query cache. Writing the new
+  // value to the cache before the PATCH (and restoring it on failure) makes a
+  // failed save revert the toggle immediately, since a refetch alone would
+  // return the unchanged server value and leave the toggle stale.
+
+  async function applyOptimisticEthernet(changes: Partial<NetworkSetting>) {
+    await queryClient.cancelQueries({ queryKey: QUERY_KEY_ETHERNET });
+    const previous =
+      queryClient.getQueryData<NetworkSetting[]>(QUERY_KEY_ETHERNET);
+    queryClient.setQueryData<NetworkSetting[]>(QUERY_KEY_ETHERNET, (old) =>
+      old?.map((iface, index) =>
+        index === selectedInterfaceIndex.value
+          ? { ...iface, ...changes }
+          : iface,
+      ),
+    );
+    return { previous };
+  }
+
+  function rollbackEthernet(context?: { previous?: NetworkSetting[] }): void {
+    if (context?.previous) {
+      queryClient.setQueryData(QUERY_KEY_ETHERNET, context.previous);
+    }
+  }
+
   // ── Patch helper ─────────────────────────────────────────────────────────────
 
   async function patchEthernetInterface(
@@ -276,6 +302,8 @@ export function useNetwork() {
       invalidateEthernet();
       refetchAfterDelay();
     },
+    onMutate: (state: boolean) =>
+      applyOptimisticEthernet({ useDomainNameEnabled: state }),
     onSuccess: () => {
       successToast(
         i18n.global.t('pageNetwork.toast.successSaveNetworkSettings', {
@@ -283,7 +311,8 @@ export function useNetwork() {
         }),
       );
     },
-    onError: () => {
+    onError: (_error, _state, context) => {
+      rollbackEthernet(context);
       errorToast(
         i18n.global.t('pageNetwork.toast.errorSaveNetworkSettings', {
           setting: i18n.global.t('pageNetwork.domainName'),
@@ -298,6 +327,8 @@ export function useNetwork() {
       invalidateEthernet();
       refetchAfterDelay();
     },
+    onMutate: (state: boolean) =>
+      applyOptimisticEthernet({ useDnsEnabled: state }),
     onSuccess: () => {
       successToast(
         i18n.global.t('pageNetwork.toast.successSaveNetworkSettings', {
@@ -305,7 +336,8 @@ export function useNetwork() {
         }),
       );
     },
-    onError: () => {
+    onError: (_error, _state, context) => {
+      rollbackEthernet(context);
       errorToast(
         i18n.global.t('pageNetwork.toast.errorSaveNetworkSettings', {
           setting: i18n.global.t('pageNetwork.dns'),
@@ -320,6 +352,8 @@ export function useNetwork() {
       invalidateEthernet();
       refetchAfterDelay();
     },
+    onMutate: (state: boolean) =>
+      applyOptimisticEthernet({ useNtpEnabled: state }),
     onSuccess: () => {
       successToast(
         i18n.global.t('pageNetwork.toast.successSaveNetworkSettings', {
@@ -327,7 +361,8 @@ export function useNetwork() {
         }),
       );
     },
-    onError: () => {
+    onError: (_error, _state, context) => {
+      rollbackEthernet(context);
       errorToast(
         i18n.global.t('pageNetwork.toast.errorSaveNetworkSettings', {
           setting: i18n.global.t('pageNetwork.ntp'),
@@ -342,6 +377,8 @@ export function useNetwork() {
       invalidateEthernet();
       refetchAfterDelay();
     },
+    onMutate: (state: boolean) =>
+      applyOptimisticEthernet({ dhcpEnabled: state }),
     onSuccess: () => {
       successToast(
         i18n.global.t('pageNetwork.toast.successSaveNetworkSettings', {
@@ -349,7 +386,8 @@ export function useNetwork() {
         }),
       );
     },
-    onError: () => {
+    onError: (_error, _state, context) => {
+      rollbackEthernet(context);
       errorToast(
         i18n.global.t('pageNetwork.toast.errorSaveNetworkSettings', {
           setting: i18n.global.t('pageNetwork.dhcp'),
@@ -367,6 +405,10 @@ export function useNetwork() {
       invalidateEthernet();
       refetchAfterDelay();
     },
+    onMutate: (state: boolean) =>
+      applyOptimisticEthernet({
+        ipv6OperatingMode: state ? 'Enabled' : 'Disabled',
+      }),
     onSuccess: () => {
       successToast(
         i18n.global.t('pageNetwork.toast.successSaveNetworkSettings', {
@@ -374,7 +416,8 @@ export function useNetwork() {
         }),
       );
     },
-    onError: () => {
+    onError: (_error, _state, context) => {
+      rollbackEthernet(context);
       errorToast(
         i18n.global.t('pageNetwork.toast.errorSaveNetworkSettings', {
           setting: i18n.global.t('pageNetwork.dhcp'),
@@ -391,6 +434,8 @@ export function useNetwork() {
       invalidateEthernet();
       refetchAfterDelay();
     },
+    onMutate: (state: boolean) =>
+      applyOptimisticEthernet({ ipv6AutoConfigEnabled: state }),
     onSuccess: () => {
       successToast(
         i18n.global.t('pageNetwork.toast.successSaveNetworkSettings', {
@@ -398,7 +443,8 @@ export function useNetwork() {
         }),
       );
     },
-    onError: () => {
+    onError: (_error, _state, context) => {
+      rollbackEthernet(context);
       errorToast(
         i18n.global.t('pageNetwork.toast.errorSaveNetworkSettings', {
           setting: i18n.global.t('pageNetwork.ipv6AutoConfig'),
@@ -418,6 +464,18 @@ export function useNetwork() {
       });
       invalidateLldp();
     },
+    onMutate: async (state: boolean) => {
+      await queryClient.cancelQueries({ queryKey: QUERY_KEY_LLDP });
+      const previous = queryClient.getQueryData<LldpState[]>(QUERY_KEY_LLDP);
+      queryClient.setQueryData<LldpState[]>(QUERY_KEY_LLDP, (old) =>
+        old?.map((item, index) =>
+          index === selectedInterfaceIndex.value
+            ? { ...item, lldpEnabled: state }
+            : item,
+        ),
+      );
+      return { previous };
+    },
     onSuccess: () => {
       successToast(
         i18n.global.t('pageNetwork.toast.successSaveNetworkSettings', {
@@ -425,8 +483,10 @@ export function useNetwork() {
         }),
       );
     },
-    onError: () => {
-      invalidateLldp();
+    onError: (_error, _state, context) => {
+      if (context?.previous) {
+        queryClient.setQueryData(QUERY_KEY_LLDP, context.previous);
+      }
       errorToast(
         i18n.global.t('pageNetwork.toast.errorSaveNetworkSettings', {
           setting: i18n.global.t('pageNetwork.lldp'),
