@@ -1,4 +1,4 @@
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/vue-query';
 import api from '@/store/api';
 // @ts-ignore - i18n is a JS module
@@ -67,7 +67,10 @@ interface SoftwareImageResponse {
  */
 export function useFirmware() {
   const queryClient = useQueryClient();
-  const { errorToast } = useToast();
+  const { errorToast, infoToast } = useToast();
+
+  // Step 1 - Phase 1 upload progress (0-100), null when no upload is running
+  const uploadProgress = ref<number | null>(null);
 
   // Fetch BMC active firmware ID
   const {
@@ -324,15 +327,87 @@ export function useFirmware() {
         await setApplyTimeImmediateMutation.mutateAsync();
       }
 
-      const response = await api.post(
-        '/redfish/v1/UpdateService/update',
-        image,
-        {
-          headers: { 'Content-Type': 'application/octet-stream' },
-        },
-      );
+      uploadProgress.value = 0;
+      const startTime = Date.now();
+      const elapsed = () => `${((Date.now() - startTime) / 1000).toFixed(1)}s`;
+      let lastPercent = -1;
+      let uploadSentAt: number | undefined;
+      let waitingTimer: ReturnType<typeof setInterval> | undefined;
 
-      return response.data;
+      try {
+        const response = await api.post(
+          '/redfish/v1/UpdateService/update',
+          image,
+          {
+            headers: { 'Content-Type': 'application/octet-stream' },
+            onUploadProgress: (event) => {
+              if (!event.total) return;
+              const percent = Math.round((event.loaded / event.total) * 100);
+              if (percent === lastPercent) return;
+              lastPercent = percent;
+              uploadProgress.value = percent;
+              console.log(`[Step1] Sending to BMC: ${percent}% (${elapsed()})`);
+
+              // All bytes sent; the BMC is now receiving/validating the image
+              // and has not responded yet. Log a heartbeat until it does.
+              if (percent === 100 && !waitingTimer) {
+                uploadSentAt = Date.now();
+                // Phase 1 is done, so hide the progress bar
+                uploadProgress.value = null;
+                infoToast(
+                  i18n.global.t(
+                    'pageFirmware.toast.updateFirmware.step1Phase1Message',
+                  ),
+                  {
+                    title: i18n.global.t(
+                      'pageFirmware.toast.updateFirmware.step1',
+                    ),
+                    timestamp: true,
+                  },
+                );
+                infoToast(
+                  i18n.global.t(
+                    'pageFirmware.toast.updateFirmware.step1Phase2Message',
+                  ),
+                  {
+                    title: i18n.global.t(
+                      'pageFirmware.toast.updateFirmware.step1',
+                    ),
+                    timestamp: true,
+                  },
+                );
+                console.log(
+                  `[Step1] Upload sent, waiting for BMC response (${elapsed()})`,
+                );
+                waitingTimer = setInterval(() => {
+                  console.log(
+                    `[Step1] Still waiting for BMC response (${elapsed()})`,
+                  );
+                }, 5000);
+              }
+            },
+          },
+        );
+        const endTime = Date.now();
+        const phase1Sec = (
+          ((uploadSentAt ?? endTime) - startTime) /
+          1000
+        ).toFixed(1);
+        const phase2Sec = (
+          (endTime - (uploadSentAt ?? endTime)) /
+          1000
+        ).toFixed(1);
+        console.log(
+          `[Step1] Completed in ${elapsed()} | Phase 1 (upload to 100%): ${phase1Sec}s | Phase 2 (BMC processing): ${phase2Sec}s`,
+        );
+        return response.data;
+      } catch (error) {
+        console.log(`[Step1] Upload failed (${elapsed()})`);
+        throw error;
+      } finally {
+        if (waitingTimer) clearInterval(waitingTimer);
+        uploadProgress.value = null;
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({
@@ -431,6 +506,7 @@ export function useFirmware() {
     switchBmcFirmwareAndReboot,
     setApplyTimeImmediate,
     isUploading: uploadFirmwareMutation.isPending,
+    uploadProgress,
     isSwitching: switchBmcFirmwareMutation.isPending,
   };
 }

@@ -790,6 +790,7 @@
                 "imageFile": "Image file",
                 "manageAccessKeys": "Manage access keys",
                 "startUpdate": "Start update",
+                "uploadProgress": "Firmware upload progress",
                 "workstation": "Workstation"
             }
         },
@@ -817,6 +818,8 @@
             "updateFirmware": {
                 "step1": "Step 1 of 4 - Upload",
                 "step1Message": "Update started. Firmware upload in progress.",
+                "step1Phase1Message": "Phase 1 complete. Firmware image uploaded.",
+                "step1Phase2Message": "Phase 2 in progress. BMC is processing the firmware image.",
                 "step2": "Step 2 of 4 - Activation",
                 "step2Message": "Firmware upload complete. Activation task in progress.",
                 "step3": "Step 3 of 4 - Reboot",

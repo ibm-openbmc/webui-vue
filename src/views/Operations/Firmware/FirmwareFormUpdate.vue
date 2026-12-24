@@ -22,6 +22,15 @@
             </template>
           </FormFile>
         </BFormGroup>
+        <!-- Step 1 - Phase 1 upload progress -->
+        <BProgress
+          v-if="uploadProgress !== null"
+          class="mb-3"
+          height="1.25rem"
+          :aria-label="$t('pageFirmware.form.updateFirmware.uploadProgress')"
+        >
+          <BProgressBar :value="uploadProgress" :label="`${uploadProgress}%`" />
+        </BProgress>
         <BButton
           data-test-id="firmware-button-startUpdate"
           type="submit"
@@ -63,7 +72,7 @@ const globalStore = stores.GlobalStore();
 const bmcStore = stores.BmcStore();
 
 // Use the new VueQuery composable
-const { uploadFirmware } = useFirmware();
+const { uploadFirmware, uploadProgress } = useFirmware();
 
 const emit = defineEmits(['loadingStatus']);
 
