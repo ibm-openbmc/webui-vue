@@ -85,7 +85,9 @@ useCapacityOnDemand();
 // Live server status from VueQuery (polls every 60 s via systemInfo preset)
 const { serverStatus } = useSystemInfo();
 
-const isServerPowerOffRequired = ref('true');
+const isServerPowerOffRequired = ref(
+  import.meta.env.VITE_APP_SERVER_OFF_REQUIRED === 'true',
+);
 const isLoading = ref(loading.value);
 
 usePageLoadingBar(isFirmwareFetching, isError);

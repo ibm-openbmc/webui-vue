@@ -180,9 +180,8 @@ function switchToRunning() {
     }
     switchBmcFirmwareAndReboot()
       .then(async () => bmcReboot())
-      .catch((error) => {
+      .catch(() => {
         endLoader();
-        errorToast(error.message);
       });
   };
 
