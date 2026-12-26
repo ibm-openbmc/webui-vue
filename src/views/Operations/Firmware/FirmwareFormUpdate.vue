@@ -133,7 +133,9 @@ function updateFirmware() {
     const taskLink = data['@odata.id'];
 
     const currentTask = async () => {
-      return await globalStore.getCurrentTask(taskLink);
+      return await globalStore.getCurrentTask(taskLink).catch(() => ({
+        error: true,
+      }));
     };
 
     const currentTaskProgress = (checkCounter = 0, data) => {
@@ -141,15 +143,15 @@ function updateFirmware() {
 
       // This counter goes up by 1 every time this function runs
       // If the function successfully goes to last toast, it won't run anymore
-      // if this function runs more than 36 times, it won't run anymore
-      if (checkCounter > 36) {
+      // if this function runs more than 84 times, it won't run anymore
+      if (checkCounter > 84) {
         endLoader();
         return errorToast(i18n.global.t('pageFirmware.toast.errorActivation'));
       }
 
       Promise.all([currentTask(data)]).then((res) => {
         // Check to see if activation was aborted
-        const activationAborted = res[0].Messages.filter((message) =>
+        const activationAborted = (res[0].Messages || []).filter((message) =>
           message.MessageId.endsWith('TaskAborted'),
         )[0];
 
@@ -161,11 +163,10 @@ function updateFirmware() {
               return errorToast(
                 i18n.global.t('pageFirmware.toast.expiredAccessKeyError'),
               );
-          } else {
-            return errorToast(
-              i18n.global.t('pageFirmware.toast.errorActivation'),
-            );
           }
+          return errorToast(
+            i18n.global.t('pageFirmware.toast.errorActivation'),
+          );
         }
 
         // res[0].error indicates that the activation was completed and removed
@@ -204,6 +205,7 @@ function updateFirmware() {
 
     const rebootProgress = async () => {
       setTimeout(async () => {
+        bmcStore.bmc = null;
         bmcStore
           .getBmcInfo()
           .then(() => {
@@ -243,9 +245,8 @@ function dispatchWorkstationUpload(activateFirmware) {
     .then(async (data) => {
       activateFirmware(data);
     })
-    .catch((error) => {
+    .catch(() => {
       endLoader();
-      errorToast(error.message);
     });
 }
 
