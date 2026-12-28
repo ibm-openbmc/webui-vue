@@ -370,14 +370,16 @@ const updateDumpInfo = (selectedDumpTypeVal) => {
 };
 eventBus.on('updateDumpInfo', updateDumpInfo);
 const formatSize = (bytes) => {
-  if (bytes >= 1000000000) {
-    return `${parseFloat((bytes / 1000000000).toFixed(1))} GB`;
+  // Thresholds sit just below each unit so that a value which would round
+  // to 1024.0 of the smaller unit rolls over to the next unit instead.
+  if (bytes >= 1023.95 * 1048576) {
+    return `${parseFloat((bytes / 1073741824).toFixed(1))} GB`;
   }
-  if (bytes >= 1000000) {
-    return `${parseFloat((bytes / 1000000).toFixed(1))} MB`;
+  if (bytes >= 1023.95 * 1024) {
+    return `${parseFloat((bytes / 1048576).toFixed(1))} MB`;
   }
-  if (bytes >= 1000) {
-    return `${parseFloat((bytes / 1000).toFixed(1))} KB`;
+  if (bytes >= 1023.5) {
+    return `${parseFloat((bytes / 1024).toFixed(1))} KB`;
   }
   return `${Math.round(bytes)} bytes`;
 };
