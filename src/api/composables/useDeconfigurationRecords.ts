@@ -250,8 +250,18 @@ export function useDeconfigurationRecords() {
   // Delete specific records mutation
   const deleteRecordsMutation = useMutation({
     mutationFn: async (uris: string[]) => {
-      const promises = uris.map((uri) => api.delete(uri));
-      await api.all(promises);
+      try {
+        const promises = uris.map((uri) => api.delete(uri));
+        await api.all(promises);
+      } catch (error: any) {
+        console.error(error);
+        throw new Error(
+          i18n.global.t(
+            'pageDeconfigurationRecords.toast.errorDelete',
+            uris.length,
+          ),
+        );
+      }
       return i18n.global.t(
         'pageDeconfigurationRecords.toast.successDelete',
         uris.length,
@@ -265,15 +275,6 @@ export function useDeconfigurationRecords() {
           '/redfish/v1/Systems/system/LogServices/HardwareIsolation/Entries',
         ],
       });
-    },
-    onError: (error: any, uris: string[]) => {
-      console.error(error);
-      throw new Error(
-        i18n.global.t(
-          'pageDeconfigurationRecords.toast.errorDelete',
-          uris.length,
-        ),
-      );
     },
   });
 
