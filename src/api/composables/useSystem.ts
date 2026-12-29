@@ -87,6 +87,8 @@ export function useSystem() {
   const {
     data: systemRaw,
     isLoading,
+    isFetching,
+    isError,
     refetch,
   } = useRedfishResource<RawSystem>(RESOURCE_PATH, {
     queryConfig: RedfishQueryPresets.inventory,
@@ -192,6 +194,8 @@ export function useSystem() {
   return {
     systems,
     isLoading,
+    isFetching,
+    isError,
     refetch,
     changeIdentifyLedState,
     changeSystemAttentionLedState,

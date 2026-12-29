@@ -54,6 +54,8 @@ export function useInventory() {
   const {
     data: chassisRaw,
     isLoading,
+    isFetching,
+    isError,
     refetch,
   } = useRedfishCollection<Chassis>('/redfish/v1/Chassis', {
     queryConfig: RedfishQueryPresets.inventory,
@@ -76,6 +78,8 @@ export function useInventory() {
   return {
     chassis,
     isLoading,
+    isFetching,
+    isError,
     refetch,
   };
 }

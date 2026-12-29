@@ -146,7 +146,7 @@
         </b-container>
       </template>
       <template #empty>
-        <span v-if="isBusy">
+        <span v-if="faLoading">
           {{ $t('global.table.loading') }}
         </span>
         <span v-else-if="searchFilterInput">
@@ -169,9 +169,8 @@ import useTableRowExpandComposable from '../../../components/Composables/useTabl
 import useDataFormatterGlobal from '../../../components/Composables/useDataFormatterGlobal';
 import useSearchFilterComposable from '../../../components/Composables/useSearchFilterComposable';
 import { useI18n } from 'vue-i18n';
-import { reactive, ref, computed, watch, onBeforeMount, nextTick } from 'vue';
-import stores from '../../../store';
-import eventBus from '@/eventBus';
+import { reactive, ref, computed, watch, nextTick } from 'vue';
+import { useSystemInfo } from '@/api/composables/useSystemInfo';
 import useToast from '@/components/Composables/useToastComposable';
 import { useFabricAdapters } from '@/api/composables/useFabricAdapters';
 
@@ -182,14 +181,7 @@ const { searchFilterInput, onChangeSearch, onClearSearch } =
 const { toggleRow } = useTableRowExpandComposable();
 const { successToast, errorToast } = useToast();
 
-const globalStore = stores.GlobalStore();
-const {
-  fabricAdapters,
-  isLoading: faLoading,
-  updateIdentifyLed,
-} = useFabricAdapters();
-const { expandRowLabel } = useTableRowExpandComposable();
-
+const { serverStatus: hostStatus } = useSystemInfo();
 const props = defineProps({
   chassis: {
     type: String,
@@ -197,7 +189,13 @@ const props = defineProps({
   },
 });
 
-const isBusy = ref(false);
+const {
+  fabricAdapters,
+  isLoading: faLoading,
+  updateIdentifyLed,
+} = useFabricAdapters(() => props.chassis);
+const { expandRowLabel } = useTableRowExpandComposable();
+
 const searchTotalFilteredRows = ref(0);
 const fields = reactive([
   {
@@ -251,12 +249,6 @@ const fields = reactive([
   },
 ]);
 
-onBeforeMount(() => {
-  isBusy.value = true;
-  eventBus.emit('hardware-status-fabric-adapters-complete');
-  isBusy.value = false;
-});
-
 const filteredRows = computed(() => {
   return searchFilterInput.value
     ? searchTotalFilteredRows.value
@@ -266,7 +258,7 @@ const filteredRows = computed(() => {
 const serverStatus = computed(() => {
   if (props.chassis.endsWith('chassis')) {
     return false;
-  } else if (globalStore.serverStatusGetter !== 'on') {
+  } else if (hostStatus.value !== 'on') {
     return true;
   } else {
     return false;
@@ -274,7 +266,7 @@ const serverStatus = computed(() => {
 });
 
 const isPoweredOff = computed(() => {
-  if (globalStore.serverStatusGetter === 'off') {
+  if (hostStatus.value === 'off') {
     return true;
   } else {
     return false;

@@ -159,7 +159,7 @@
         </b-container>
       </template>
       <template #empty>
-        <span v-if="isBusy">
+        <span v-if="psLoading">
           {{ $t('global.table.loading') }}
         </span>
         <span v-else-if="searchFilterInput">
@@ -182,10 +182,9 @@ import InfoTooltip from '@/components/Global/InfoTooltip.vue';
 import Search from '@/components/Global/Search.vue';
 import useTableRowExpandComposable from '../../../components/Composables/useTableRowExpandComposable';
 import useSearchFilterComposable from '../../../components/Composables/useSearchFilterComposable';
-import { ref, reactive, computed, watch, onBeforeMount, nextTick } from 'vue';
+import { ref, reactive, computed, watch, nextTick } from 'vue';
 import { useI18n } from 'vue-i18n';
-import stores from '../../../store';
-import eventBus from '@/eventBus';
+import { useSystemInfo } from '@/api/composables/useSystemInfo';
 import useToast from '@/components/Composables/useToastComposable';
 import { BFormCheckbox } from 'bootstrap-vue-next';
 import { usePowerSupplies } from '@/api/composables/usePowerSupplies';
@@ -198,13 +197,6 @@ const { statusIconValue } = useDataFormatterGlobal();
 const { searchFilterInput, onChangeSearch, onClearSearch } =
   useSearchFilterComposable();
 
-const {
-  powerSupplies,
-  isLoading: psLoading,
-  updateIdentifyLed,
-} = usePowerSupplies();
-const globalStore = stores.GlobalStore();
-
 const props = defineProps({
   chassis: {
     type: String,
@@ -212,7 +204,13 @@ const props = defineProps({
   },
 });
 
-const isBusy = ref(false);
+const {
+  powerSupplies,
+  isLoading: psLoading,
+  updateIdentifyLed,
+} = usePowerSupplies(() => props.chassis);
+const { serverStatus: hostStatus } = useSystemInfo();
+
 const fields = reactive([
   {
     key: 'expandRow',
@@ -272,23 +270,17 @@ const filteredRows = computed(() => {
     : powerSupplies.value.length;
 });
 
-onBeforeMount(() => {
-  isBusy.value = true;
-  isBusy.value = false;
-  eventBus.emit('hardware-status-power-supplies-complete');
-});
-
 const serverStatus = computed(() => {
   if (props.chassis.endsWith('chassis')) {
     return false;
-  } else if (globalStore.serverStatusGetter !== 'on') {
+  } else if (hostStatus.value !== 'on') {
     return true;
   } else {
     return false;
   }
 });
 const isPoweredOff = computed(() => {
-  if (globalStore.serverStatusGetter === 'off') {
+  if (hostStatus.value === 'off') {
     return true;
   } else {
     return false;

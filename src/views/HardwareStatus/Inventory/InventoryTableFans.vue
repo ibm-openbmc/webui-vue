@@ -154,7 +154,7 @@
         </b-container>
       </template>
       <template #empty>
-        <span v-if="isBusy">
+        <span v-if="fansLoading">
           {{ $t('global.table.loading') }}
         </span>
         <span v-else-if="searchFilterInput">
@@ -174,11 +174,10 @@ import IconChevron from '@carbon/icons-vue/es/chevron--down/20';
 import TableCellCount from '@/components/Global/TableCellCount.vue';
 import InfoTooltip from '@/components/Global/InfoTooltip.vue';
 import Search from '@/components/Global/Search.vue';
-import { reactive, ref, computed, watch, onBeforeMount, nextTick } from 'vue';
+import { reactive, ref, computed, watch, nextTick } from 'vue';
 import useSearchFilterComposable from '../../../components/Composables/useSearchFilterComposable';
 import useTableRowExpandComposable from '../../../components/Composables/useTableRowExpandComposable';
-import stores from '../../../store';
-import eventBus from '@/eventBus';
+import { useSystemInfo } from '@/api/composables/useSystemInfo';
 import useToast from '@/components/Composables/useToastComposable';
 import { useI18n } from 'vue-i18n';
 import useDataFormatterGlobal from '../../../components/Composables/useDataFormatterGlobal';
@@ -192,9 +191,6 @@ const { toggleRow } = useTableRowExpandComposable();
 const { t } = useI18n();
 const { dataFormatter, statusIconValue } = useDataFormatterGlobal();
 
-const { fans, isLoading: fansLoading, updateIdentifyLed } = useFans();
-const globalStore = stores.GlobalStore();
-
 const props = defineProps({
   chassis: {
     type: String,
@@ -202,7 +198,13 @@ const props = defineProps({
   },
 });
 
-const isBusy = ref(false);
+const {
+  fans,
+  isLoading: fansLoading,
+  updateIdentifyLed,
+} = useFans(() => props.chassis);
+const { serverStatus: hostStatus } = useSystemInfo();
+
 const searchTotalFilteredRows = ref(0);
 
 const fields = reactive([
@@ -257,12 +259,6 @@ const fields = reactive([
   },
 ]);
 
-onBeforeMount(() => {
-  isBusy.value = true;
-  isBusy.value = false;
-  eventBus.emit('hardware-status-fans-complete');
-});
-
 const filteredRows = computed(() => {
   return searchFilterInput.value
     ? searchTotalFilteredRows.value
@@ -272,7 +268,7 @@ const filteredRows = computed(() => {
 const serverStatus = computed(() => {
   if (props.chassis.endsWith('chassis')) {
     return false;
-  } else if (globalStore.serverStatus !== 'on') {
+  } else if (hostStatus.value !== 'on') {
     return true;
   } else {
     return false;
@@ -280,7 +276,7 @@ const serverStatus = computed(() => {
 });
 
 const isPoweredOff = computed(() => {
-  if (globalStore.serverStatus === 'off') {
+  if (hostStatus.value === 'off') {
     return true;
   } else {
     return false;
