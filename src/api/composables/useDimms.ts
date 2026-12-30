@@ -95,6 +95,8 @@ export function useDimms() {
   const {
     data: dimmsRaw,
     isLoading,
+    isFetching,
+    isError,
     refetch,
   } = useRedfishCollection<RawMemory>(COLLECTION_PATH, {
     queryConfig: RedfishQueryPresets.inventory,
@@ -178,5 +180,12 @@ export function useDimms() {
     }
   };
 
-  return { dimms, isLoading, refetch, updateIdentifyLed };
+  return {
+    dimms,
+    isLoading,
+    isFetching,
+    isError,
+    refetch,
+    updateIdentifyLed,
+  };
 }

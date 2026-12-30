@@ -155,7 +155,7 @@
         </b-container>
       </template>
       <template #empty>
-        <span v-if="isBusy">
+        <span v-if="dimmsLoading">
           {{ $t('global.table.loading') }}
         </span>
         <span v-else-if="searchFilterInput">
@@ -179,9 +179,8 @@ import useSearchFilterComposable from '../../../components/Composables/useSearch
 import useTableRowExpandComposable from '../../../components/Composables/useTableRowExpandComposable';
 import useDataFormatterGlobal from '../../../components/Composables/useDataFormatterGlobal';
 import { useI18n } from 'vue-i18n';
-import eventBus from '@/eventBus';
 import useToast from '@/components/Composables/useToastComposable';
-import { ref, reactive, computed, onBeforeMount, watch, nextTick } from 'vue';
+import { ref, reactive, computed, watch, nextTick } from 'vue';
 import { useDimms } from '@/api/composables/useDimms';
 
 const { searchFilterInput, onChangeSearch, onClearSearch } =
@@ -193,7 +192,6 @@ const { successToast, errorToast } = useToast();
 
 const { dimms, isLoading: dimmsLoading, updateIdentifyLed } = useDimms();
 
-const isBusy = ref(false);
 const searchTotalFilteredRows = ref(0);
 
 const fields = reactive([
@@ -248,12 +246,6 @@ const fields = reactive([
   },
 ]);
 
-onBeforeMount(() => {
-  isBusy.value = true;
-  eventBus.emit('hardware-status-dimm-slot-complete');
-  isBusy.value = false;
-});
-
 const filteredRows = computed(() => {
   return searchFilterInput.value
     ? searchTotalFilteredRows.value
@@ -286,7 +278,10 @@ function onFiltered(filteredItems) {
 function toggleIdentifyLedValue(row) {
   updateIdentifyLed(row.uri, row.identifyLed)
     .then((message) => successToast(message))
-    .catch(({ message }) => errorToast(message));
+    .catch(({ message }) => {
+      row.identifyLed = !row.identifyLed;
+      errorToast(message);
+    });
 }
 function hasIdentifyLed(identifyLed) {
   return typeof identifyLed === 'boolean';

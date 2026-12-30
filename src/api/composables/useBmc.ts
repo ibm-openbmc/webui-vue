@@ -79,6 +79,8 @@ export function useBmc() {
   const {
     data: bmcRaw,
     isLoading,
+    isFetching,
+    isError,
     refetch,
   } = useRedfishResource<RawManager>(RESOURCE_PATH, {
     queryConfig: RedfishQueryPresets.inventory,
@@ -130,5 +132,12 @@ export function useBmc() {
     }
   };
 
-  return { bmc, isLoading, refetch, updateIdentifyLed };
+  return {
+    bmc,
+    isLoading,
+    isFetching,
+    isError,
+    refetch,
+    updateIdentifyLed,
+  };
 }

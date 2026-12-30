@@ -154,7 +154,7 @@
         </b-container>
       </template>
       <template #empty>
-        <span v-if="isBusy">
+        <span v-if="processorsLoading">
           {{ $t('global.table.loading') }}
         </span>
         <span v-else-if="searchFilterInput">
@@ -176,9 +176,8 @@ import TableCellCount from '@/components/Global/TableCellCount.vue';
 import InfoTooltip from '@/components/Global/InfoTooltip.vue';
 import useDataFormatterGlobal from '../../../components/Composables/useDataFormatterGlobal';
 import Search from '@/components/Global/Search.vue';
-import { computed, onBeforeMount, reactive, ref, watch, nextTick } from 'vue';
+import { computed, reactive, ref, watch, nextTick } from 'vue';
 import useToast from '@/components/Composables/useToastComposable';
-import eventBus from '@/eventBus';
 import { useI18n } from 'vue-i18n';
 import useTableRowExpandComposable from '../../../components/Composables/useTableRowExpandComposable';
 import useSearchFilterComposable from '../../../components/Composables/useSearchFilterComposable';
@@ -198,7 +197,6 @@ const {
   updateIdentifyLed,
 } = useProcessors();
 
-const isBusy = ref(false);
 const searchTotalFilteredRows = ref(0);
 
 const fields = reactive([
@@ -254,12 +252,6 @@ const fields = reactive([
   },
 ]);
 
-onBeforeMount(() => {
-  isBusy.value = true;
-  eventBus.emit('hardware-status-processors-complete');
-  isBusy.value = false;
-});
-
 const filteredRows = computed(() => {
   return searchFilterInput.value
     ? searchTotalFilteredRows.value
@@ -292,7 +284,10 @@ watch(
 function toggleIdentifyLedValue(row) {
   updateIdentifyLed(row.uri, row.identifyLed)
     .then((message) => successToast(message))
-    .catch(({ message }) => errorToast(message));
+    .catch(({ message }) => {
+      row.identifyLed = !row.identifyLed;
+      errorToast(message);
+    });
 }
 
 function hasIdentifyLed(identifyLed) {
